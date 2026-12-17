@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { Stepper } from './Stepper';
 import { ExercisePicker } from './ExercisePicker';
 import { startRest } from '../restTimer';
+import { WEIGHT_ARROW_STEP } from '../../domain/weightStep';
 
 interface Props {
   se: SessionExercise;
@@ -123,7 +124,7 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
             return (
               <div key={s.id} className={`set${s.status === 'done' ? ' done' : ''}`}>
                 <span className={`set-idx${s.warmup ? ' w' : ''}`} title={s.warmup ? 'Calentamiento' : undefined}>{n}</span>
-                <Stepper label={`peso serie ${n}`} value={s.weight} suggestion={s.sugWeight} step={se.increment} onChange={(v) => attempt(() => A.updateSet(s.id, { weight: v }))} />
+                <Stepper label={`peso serie ${n}`} value={s.weight} suggestion={s.sugWeight} step={WEIGHT_ARROW_STEP} onChange={(v) => attempt(() => A.updateSet(s.id, { weight: v }))} />
                 <Stepper label={`repeticiones serie ${n}`} value={s.reps} suggestion={s.sugReps} step={1} decimals={false} onChange={(v) => attempt(() => A.updateSet(s.id, { reps: v }))} />
                 <button className="check" onClick={() => toggleDone(s)} aria-label={s.status === 'done' ? `Serie ${n} hecha; tocar para desmarcar` : `Completar serie ${n}`} aria-pressed={s.status === 'done'}>
                   <Icon name="check" size={26} stroke={3} />
