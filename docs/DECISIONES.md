@@ -183,3 +183,9 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - **Sin duplicar ejercicios ni partir historiales** (`resolveExercise`): para cada ejercicio se usa el propio vinculado a esa entrada de la biblioteca; si no hay, uno propio sin vincular cuyo nombre corresponde (`matchByName`), sin modificarlo; si tampoco, se crea desde la biblioteca (`addFromLibrary`).
 - No hay campos nuevos: se crean rutinas y ejercicios con el formato de siempre.
 - Tests: `tests/unit/templates.test.ts`.
+
+## 18. Flechas de peso de 5 en 5
+
+- En la sesión, las flechas +/− del peso suben o bajan siempre **5 kg**, en todos los ejercicios (casi ninguna máquina permite saltos menores). Petición de Carlos, 17/12/2026.
+- Es un paso fijo (`WEIGHT_ARROW_STEP` en `src/domain/weightStep.ts`), independiente del «Incremento» de cada ejercicio, que sigue usándose para la progresión recomendada. Se puede escribir a mano cualquier peso (p. ej. 62,5).
+- Sin cambios de datos. Tests: `tests/unit/weightStep.test.ts`.

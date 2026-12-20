@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fmt, parseNum } from '../format';
+import { bumpWeight } from '../../domain/weightStep';
 
 interface Props {
   value: number | null;
@@ -24,7 +25,7 @@ export function Stepper({ value, suggestion, step, decimals = true, label, onCha
   };
   const bump = (dir: 1 | -1) => {
     const base = value ?? suggestion ?? 0;
-    const next = Math.max(0, Math.round((base + dir * step) * 100) / 100);
+    const next = bumpWeight(base, dir, step);
     onChange(decimals ? next : Math.round(next));
   };
   return (
