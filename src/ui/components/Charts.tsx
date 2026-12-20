@@ -19,7 +19,7 @@ function useWidth() {
 
 const shortDate = (t: number) => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
-export function Chart({ series, height = 180, unit = '', zeroBased = false, xLabel = shortDate }: { series: Series[]; height?: number; unit?: string; zeroBased?: boolean; xLabel?: (x: number) => string }) {
+export function Chart({ series, height = 180, unit = '', zeroBased = false, xLabel = shortDate, legend = true }: { series: Series[]; height?: number; unit?: string; zeroBased?: boolean; xLabel?: (x: number) => string; legend?: boolean }) {
   const [ref, w] = useWidth();
   const pts = series.flatMap((s) => s.points);
   if (!pts.length) return <div ref={ref} className="muted small" style={{ padding: '24px 0' }}>Sin datos en este periodo.</div>;
@@ -59,12 +59,12 @@ export function Chart({ series, height = 180, unit = '', zeroBased = false, xLab
           <g key={s.label}>
             <path d={s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.x)},${Y(p.y)}`).join('')} fill="none" stroke={s.color} strokeWidth={2.2} strokeDasharray={s.dashed ? '5 5' : undefined} strokeLinejoin="round" />
             {s.points.map((p, i) => (
-              <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={s.dashed ? 2.5 : 3.5} fill={s.dashed ? 'var(--iron-2)' : s.color} stroke={s.color} strokeWidth={1.5}><title>{`${shortDate(p.x)}: ${fmt(p.y)} ${unit}`}</title></circle>
+              <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={s.dashed ? 2.5 : 3.5} fill={s.dashed ? 'var(--iron-2)' : s.color} stroke={s.color} strokeWidth={1.5}><title>{`${series.length > 1 ? s.label + ', ' : ''}${shortDate(p.x)}: ${fmt(p.y)} ${unit}`}</title></circle>
             ))}
           </g>
         ))}
       </svg>
-      {series.length > 1 || series.some((s) => s.dashed) ? (
+      {legend && (series.length > 1 || series.some((s) => s.dashed)) ? (
         <div className="legend">{series.map((s) => <span key={s.label}><i className={s.dashed ? 'dash' : ''} style={{ borderColor: s.color }} />{s.label}</span>)}</div>
       ) : null}
     </div>

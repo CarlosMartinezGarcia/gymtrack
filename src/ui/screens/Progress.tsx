@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { all, get } from '../../data/store';
 import { exercises, history, recommendationFor, targetsFromExercise } from '../../data/queries';
-import { records, sessionMetrics, trend, type Trend } from '../../domain/metrics';
+import { percentFromFirst, records, sessionMetrics, trend, type Trend } from '../../domain/metrics';
+import { isCardio } from '../../domain/cardio';
 import { useData, go, back } from '../hooks';
 import { Chart } from '../components/Charts';
 import { Radar } from '../components/Radar';
@@ -29,6 +30,7 @@ export function ProgressList() {
     <div>
       <div className="topbar"><h1>Progreso</h1></div>
       {!rows.length && <div className="card empty"><h3>Aún no hay datos</h3><p>Completa entrenamientos para ver la evolución de cada ejercicio.</p></div>}
+      {rows.length > 0 && <GlobalChart rows={rows.filter(({ e }) => !isCardio(e)).map(({ e, h }) => ({ id: e.id, name: e.name, unit: e.unit, history: h }))} />}
       {rows.length > 0 && <StrengthCard inputs={rows.map(({ e, h }) => ({ libraryId: e.libraryId ?? matchByName(e.name)?.id ?? null, history: h }))} />}
       {rows.length > 0 && <div className="section-title">Ejercicios</div>}
       {rows.length > 0 && <p className="tiny faint" style={{ margin: '-4px 0 8px' }}>Toca uno para ver su gráfica de pesos.</p>}
@@ -49,6 +51,65 @@ export function ProgressList() {
         })}
       </div>
     </div>
+  );
+}
+
+const PALETTE = ['#4d8df7', '#f2c14e', '#45c486', '#f0645a', '#b48cf2', '#4dd0e1', '#ff9f5a', '#f27ab8', '#a3d65c', '#c9a27e', '#e6e6e6', '#1fa37a', '#ff6fd8', '#ffd98a', '#7a8cff', '#b5651d', '#00bcd4', '#cddc39'];
+const HIDDEN_KEY = 'gymtrack.globalChart.hidden';
+type GlobalMode = 'kg' | 'pct';
+
+/** Gráfica global: carga máxima de cada ejercicio por sesión, uno por color, con casillas para mostrar/ocultar (§20). */
+function GlobalChart({ rows }: { rows: { id: string; name: string; unit: string; history: ReturnType<typeof history> }[] }) {
+  const [mode, setMode] = useState<GlobalMode>('kg');
+  const [period, setPeriod] = useState<Period>('all');
+  const [hidden, setHidden] = useState<Set<string>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+  });
+  const save = (h: Set<string>) => { setHidden(h); try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...h])); } catch { /* sin almacenamiento */ } };
+  const toggle = (id: string) => { const h = new Set(hidden); if (h.has(id)) h.delete(id); else h.add(id); save(h); };
+  const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const color = (id: string) => PALETTE[sorted.findIndex((r) => r.id === id) % PALETTE.length];
+  const now = Date.now();
+  const inPeriod = (h: ReturnType<typeof history>) => period === 'last10' ? h.slice(-10) : period === 'all' ? h
+    : h.filter((e) => e.session.startedAt >= now - (period === 'month' ? 31 : 92) * 86_400_000);
+  const series = sorted.filter((r) => !hidden.has(r.id)).map((r) => {
+    const pts = inPeriod(r.history).map(sessionMetrics).map((m) => ({ x: m.date, y: m.topLoad }));
+    return { label: r.name, color: color(r.id), points: mode === 'pct' ? percentFromFirst(pts) : pts };
+  }).filter((s) => s.points.length);
+  const units = new Set(rows.map((r) => r.unit));
+  return (
+    <>
+      <div className="section-title">Evolución de todos los ejercicios</div>
+      <div className="card">
+        <div className="chips" style={{ marginBottom: 8 }}>
+          <button className={`chip${mode === 'kg' ? ' on' : ''}`} onClick={() => setMode('kg')}>{units.size === 1 ? [...units][0] : 'Carga'}</button>
+          <button className={`chip${mode === 'pct' ? ' on' : ''}`} onClick={() => setMode('pct')}>% de mejora</button>
+        </div>
+        <div className="chips" style={{ marginBottom: 8 }}>
+          {PERIODS.map(([k, l]) => <button key={k} className={`chip${period === k ? ' on' : ''}`} onClick={() => setPeriod(k)}>{l}</button>)}
+        </div>
+        <Chart height={240} legend={false} unit={mode === 'pct' ? '%' : units.size === 1 ? [...units][0] : ''} series={series} />
+        <div className="toggles" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {sorted.map((r) => {
+            const on = !hidden.has(r.id);
+            return (
+              <button key={r.id} type="button" className={`chip${on ? '' : ' off'}`} aria-pressed={on} onClick={() => toggle(r.id)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: on ? 1 : 0.45, color: 'var(--text)' }}>
+                <i style={{ width: 12, height: 12, borderRadius: 3, background: on ? color(r.id) : 'transparent', border: `2px solid ${color(r.id)}`, display: 'inline-block' }} />
+                {r.name}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <button type="button" className="btn ghost sm" onClick={() => save(new Set())}>Marcar todos</button>
+          <button type="button" className="btn ghost sm" onClick={() => save(new Set(rows.map((r) => r.id)))}>Desmarcar todos</button>
+        </div>
+        <p className="tiny faint" style={{ marginTop: 6 }}>{mode === 'pct'
+          ? 'Carga máxima de cada sesión respecto a la primera del periodo (0 % = primera sesión). Sirve para comparar ejercicios con pesos muy distintos.'
+          : 'Carga máxima de cada sesión. Toca un ejercicio para mostrarlo u ocultarlo.'}</p>
+      </div>
+    </>
   );
 }
 

@@ -148,3 +148,10 @@ export function fmt(n: number | null | undefined, digits = 2): string {
   if (n == null || Number.isNaN(n)) return '—';
   return Number(n.toFixed(digits)).toLocaleString('es-ES', { maximumFractionDigits: digits });
 }
+
+/** Serie en % respecto a su primer punto (0 % = primera sesión). Para comparar ejercicios con cargas muy distintas (§20). */
+export function percentFromFirst(points: { x: number; y: number }[]): { x: number; y: number }[] {
+  const base = points.find((p) => p.y > 0)?.y;
+  if (!base) return [];
+  return points.map((p) => ({ x: p.x, y: Math.round((p.y / base - 1) * 1000) / 10 }));
+}
