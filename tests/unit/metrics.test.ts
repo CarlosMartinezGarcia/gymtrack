@@ -49,3 +49,9 @@ test('tendencia', () => {
   assert.equal(trend(m), 'up');
   assert.equal(trend(m.slice(0, 2)), 'unknown');
 });
+
+test('percentFromFirst: % respecto a la primera sesión con carga', async () => {
+  const { percentFromFirst } = await import('../../src/domain/metrics');
+  assert.deepEqual(percentFromFirst([{ x: 1, y: 40 }, { x: 2, y: 45 }, { x: 3, y: 50 }]).map((p) => p.y), [0, 12.5, 25]);
+  assert.deepEqual(percentFromFirst([{ x: 1, y: 0 }]), []);
+});
