@@ -4,6 +4,11 @@ import { exercises, history, recommendationFor, targetsFromExercise } from '../.
 import { records, sessionMetrics, trend, type Trend } from '../../domain/metrics';
 import { useData, go, back } from '../hooks';
 import { Chart } from '../components/Charts';
+import { Radar } from '../components/Radar';
+import { strengthByGroup, volumeByGroup, RADAR_WINDOW_DAYS, VOLUME_WINDOW_DAYS } from '../../domain/strengthRadar';
+import { matchByName } from '../../domain/library';
+import { latestWeight } from '../../domain/bodyweight';
+import { FALLBACK_WEIGHT_KG } from '../../domain/calories';
 import { Icon } from '../components/Icon';
 import { ACTION_CLASS, fmt, fmtDay, relDay, setsLine } from '../format';
 
@@ -24,6 +29,9 @@ export function ProgressList() {
     <div>
       <div className="topbar"><h1>Progreso</h1></div>
       {!rows.length && <div className="card empty"><h3>Aún no hay datos</h3><p>Completa entrenamientos para ver la evolución de cada ejercicio.</p></div>}
+      {rows.length > 0 && <StrengthCard inputs={rows.map(({ e, h }) => ({ libraryId: e.libraryId ?? matchByName(e.name)?.id ?? null, history: h }))} />}
+      {rows.length > 0 && <div className="section-title">Ejercicios</div>}
+      {rows.length > 0 && <p className="tiny faint" style={{ margin: '-4px 0 8px' }}>Toca uno para ver su gráfica de pesos.</p>}
       <div className="list">
         {rows.map(({ e, h }) => {
           const m = h.map(sessionMetrics);
@@ -41,6 +49,45 @@ export function ProgressList() {
         })}
       </div>
     </div>
+  );
+}
+
+type RadarMode = 'level' | 'volume';
+
+/** Polígono de fuerza por grupo muscular (§19). */
+function StrengthCard({ inputs }: { inputs: { libraryId?: string | null; history: ReturnType<typeof history> }[] }) {
+  const [mode, setMode] = useState<RadarMode>('level');
+  const now = Date.now();
+  const bw = latestWeight(all('bodyweights'));
+  const bodyKg = bw?.weightKg ?? FALLBACK_WEIGHT_KG;
+  const groups = mode === 'level' ? strengthByGroup(inputs, bodyKg, now) : volumeByGroup(inputs, now);
+  const vals = groups.map((g) => g.value ?? 0);
+  const top = Math.max(0, ...vals);
+  const any = top > 0;
+  const max = mode === 'level' ? Math.max(100, Math.ceil(top / 25) * 25) : top || 1;
+  const text = (v: number | null) => v == null ? '—' : mode === 'level' ? String(v) : v >= 1000 ? `${fmt(v / 1000, 1)} t` : `${v} kg`;
+  const ranked = groups.filter((g) => g.value != null).sort((a, b) => b.value! - a.value!);
+  return (
+    <>
+      <div className="section-title">Tu carta de fuerza</div>
+      <div className="card">
+        <div className="chips" style={{ marginBottom: 8 }}>
+          <button className={`chip${mode === 'level' ? ' on' : ''}`} onClick={() => setMode('level')}>Nivel</button>
+          <button className={`chip${mode === 'volume' ? ' on' : ''}`} onClick={() => setMode('volume')}>Kilos movidos</button>
+        </div>
+        {!any ? <p className="small muted" style={{ margin: '12px 0' }}>{mode === 'level'
+          ? `Sin datos de los últimos ${RADAR_WINDOW_DAYS} días en ejercicios vinculados a la biblioteca (ficha del ejercicio).`
+          : `Sin kilos en los últimos ${VOLUME_WINDOW_DAYS} días en ejercicios vinculados a la biblioteca.`}</p> : (
+          <>
+            <Radar max={max} ring={mode === 'level' ? 100 : undefined} axes={groups.map((g) => ({ label: g.group, value: g.value, text: text(g.value) }))} />
+            {ranked.length > 1 && <p className="small" style={{ margin: '8px 0 0' }}>Más fuerte: <b>{ranked[0].group}</b>. Más flojo: <b>{ranked[ranked.length - 1].group}</b>.</p>}
+            <p className="tiny faint" style={{ marginTop: 6 }}>{mode === 'level'
+              ? `Nivel = tu mejor 1RM estimado de los últimos ${RADAR_WINDOW_DAYS} días entre tu peso corporal (${fmt(bodyKg, 1)} kg${bw ? '' : ', sin pesaje: valor por defecto'}), frente a una referencia orientativa de nivel intermedio por ejercicio. 100 = esa referencia (línea discontinua). Media de los ejercicios de cada grupo; las mancuernas cuentan por mancuerna. Los ejercicios con peso corporal o asistidos no puntúan.`
+              : `Peso × repeticiones de los últimos ${VOLUME_WINDOW_DAYS} días. Músculo principal cuenta entero; secundario, la mitad.`}</p>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

@@ -189,3 +189,12 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - En la sesión, las flechas +/− del peso suben o bajan siempre **5 kg**, en todos los ejercicios (casi ninguna máquina permite saltos menores). Petición de Carlos, 17/12/2026.
 - Es un paso fijo (`WEIGHT_ARROW_STEP` en `src/domain/weightStep.ts`), independiente del «Incremento» de cada ejercicio, que sigue usándose para la progresión recomendada. Se puede escribir a mano cualquier peso (p. ej. 62,5).
 - Sin cambios de datos. Tests: `tests/unit/weightStep.test.ts`.
+
+## 19. Carta de fuerza (polígono por grupo muscular)
+
+- Arriba de la pantalla Progreso, un polígono «estilo FIFA» con los 6 grupos de §13 (Pecho, Espalda, Hombro, Brazos, Pierna, Core). Petición de Carlos, 20/12/2026. La evolución de pesos de cada ejercicio ya existía (Progreso → ejercicio → gráfica «Carga»).
+- **Nivel** (por defecto): por ejercicio, mejor 1RM estimado (Epley, §4) de los últimos 90 días ÷ peso corporal (último pesaje; sin pesaje, 70 kg y se avisa), frente a una referencia orientativa de nivel intermedio de ese ejercicio (`REF` en `src/domain/strengthRadar.ts`; mancuernas por mancuerna). 100 = referencia, tope 200. El grupo es la media de sus ejercicios; cada ejercicio cuenta en los grupos de sus músculos principales. No puntúan peso corporal, asistidos ni cardio.
+- **Kilos movidos**: peso × reps de los últimos 28 días por grupo; principal × 1, secundario × 0,5 (como §16).
+- Si un ejercicio no está vinculado a la biblioteca se usa `matchByName` solo para este cálculo (no se guarda nada). Para afinar, vincularlo en su ficha.
+- Las referencias son aproximadas (sobre todo en máquinas, que varían entre marcas): sirven para comparar grupos entre sí, no como medida absoluta.
+- Sin cambios de datos. Tests: `tests/unit/strengthRadar.test.ts`.
