@@ -201,7 +201,7 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 
 ## 20. Gráfica global de ejercicios
 
-- En Progreso, «Evolución de todos los ejercicios»: carga máxima de cada sesión de todos los ejercicios de fuerza en una sola gráfica, cada uno de un color. Petición de Carlos, 20/12/2026.
+- En Progreso, «Evolución de todos los ejercicios»: carga máxima de cada sesión de todos los ejercicios de fuerza (sin cardio: ni los marcados como cardio ni los que corresponden a cinta, bici, elíptica… de la biblioteca, aunque se apuntaran con kilos) en una sola gráfica, cada uno de un color. Petición de Carlos, 20/12/2026.
 - Debajo, una casilla por ejercicio para mostrarlo u ocultarlo, más «Marcar todos» / «Desmarcar todos». La selección se recuerda en el dispositivo (`localStorage`, clave `gymtrack.globalChart.hidden`); no es un dato de entrenamiento y no se sincroniza.
 - Dos escalas: kg, o «% de mejora» respecto a la primera sesión del periodo (`percentFromFirst` en `src/domain/metrics.ts`) para comparar ejercicios con pesos muy distintos. Mismos periodos que la gráfica de cada ejercicio.
 - Sin cambios de datos. Tests: `tests/unit/metrics.test.ts`.

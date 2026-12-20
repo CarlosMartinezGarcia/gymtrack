@@ -7,7 +7,7 @@ import { useData, go, back } from '../hooks';
 import { Chart } from '../components/Charts';
 import { Radar } from '../components/Radar';
 import { strengthByGroup, volumeByGroup, RADAR_WINDOW_DAYS, VOLUME_WINDOW_DAYS } from '../../domain/strengthRadar';
-import { matchByName } from '../../domain/library';
+import { libraryExercise, matchByName } from '../../domain/library';
 import { latestWeight } from '../../domain/bodyweight';
 import { FALLBACK_WEIGHT_KG } from '../../domain/calories';
 import { Icon } from '../components/Icon';
@@ -30,7 +30,7 @@ export function ProgressList() {
     <div>
       <div className="topbar"><h1>Progreso</h1></div>
       {!rows.length && <div className="card empty"><h3>Aún no hay datos</h3><p>Completa entrenamientos para ver la evolución de cada ejercicio.</p></div>}
-      {rows.length > 0 && <GlobalChart rows={rows.filter(({ e }) => !isCardio(e)).map(({ e, h }) => ({ id: e.id, name: e.name, unit: e.unit, history: h }))} />}
+      {rows.length > 0 && <GlobalChart rows={rows.filter(({ e }) => !isCardio(e) && (libraryExercise(e.libraryId) ?? matchByName(e.name))?.equipment !== 'cardio').map(({ e, h }) => ({ id: e.id, name: e.name, unit: e.unit, history: h }))} />}
       {rows.length > 0 && <StrengthCard inputs={rows.map(({ e, h }) => ({ libraryId: e.libraryId ?? matchByName(e.name)?.id ?? null, history: h }))} />}
       {rows.length > 0 && <div className="section-title">Ejercicios</div>}
       {rows.length > 0 && <p className="tiny faint" style={{ margin: '-4px 0 8px' }}>Toca uno para ver su gráfica de pesos.</p>}
