@@ -205,3 +205,13 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - Debajo, una casilla por ejercicio para mostrarlo u ocultarlo, más «Marcar todos» / «Desmarcar todos». La selección se recuerda en el dispositivo (`localStorage`, clave `gymtrack.globalChart.hidden`); no es un dato de entrenamiento y no se sincroniza.
 - Dos escalas: kg, o «% de mejora» respecto a la primera sesión del periodo (`percentFromFirst` en `src/domain/metrics.ts`) para comparar ejercicios con pesos muy distintos. Mismos periodos que la gráfica de cada ejercicio.
 - Sin cambios de datos. Tests: `tests/unit/metrics.test.ts`.
+
+## 21. Series ascendentes (forma de entrenar de Carlos)
+
+- Ajuste global en Configuración → «Series ascendentes» (`profile.setStyle = 'ascending'`; sin valor = series rectas, como siempre). Petición de Carlos, 21/12/2026: la primera serie de aproximación (RIR 4), la segunda a RIR 1-2 y la última al fallo, subiendo peso.
+- Con el ajuste activo, el motor (`recommendAscending` en `src/domain/progression.ts`) mira solo la serie más pesada (si hay varias, la última): es la que va al fallo.
+  - SUBIR si llega al máximo del rango en `upSessions` sesiones seguidas con esa carga; BAJAR si queda por debajo del mínimo en `downSessions` seguidas; si no, MANTENER con +1 repetición en esa serie.
+  - El plan de la próxima sesión (`plan`) conserva la escalera de la última sesión: todas las series se mueven lo mismo que la top (± incremento) y las de aproximación mantienen sus repeticiones.
+  - «Usar como sugerencia» rellena cada serie pendiente con su peso y repeticiones del plan.
+- Con series rectas el motor de §6 no cambia. Sin cambios de formato: campo opcional en el perfil.
+- Tests: `tests/unit/ascending.test.ts`.

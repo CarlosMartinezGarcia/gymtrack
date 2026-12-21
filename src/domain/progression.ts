@@ -1,6 +1,6 @@
 // Motor de progresión. Reglas exactas en docs/DECISIONES.md §6.
 // Interfaz estable: (historial válido, configuración) -> Recommendation.
-import type { ExerciseTargets, WorkSet } from './types';
+import type { ExerciseTargets, SetStyle, WorkSet } from './types';
 import { effectiveRir, type ExerciseSessionEntry } from './validity';
 import { avg, fmt } from './metrics';
 
@@ -18,6 +18,8 @@ export interface Recommendation {
   goal: string;
   stagnation: boolean;
   basedOnSessionIds: string[];
+  /** Solo en series ascendentes (§21): peso y repeticiones de cada serie de la próxima sesión, en orden. */
+  plan?: { weight: number; reps: number }[];
 }
 
 export type ProgressionInput = Pick<ExerciseTargets, 'sets' | 'repMin' | 'repMax' | 'increment' | 'progression'>;
@@ -59,8 +61,9 @@ export function evaluateSession(entry: ExerciseSessionEntry, cfg: ProgressionInp
 const repsStr = (sets: WorkSet[]) => sets.map((s) => s.reps).join(' / ');
 
 /** Devuelve null si no hay historial válido o la progresión está desactivada. */
-export function recommend(history: ExerciseSessionEntry[], cfg: ProgressionInput, unit = 'kg'): Recommendation | null {
+export function recommend(history: ExerciseSessionEntry[], cfg: ProgressionInput, unit = 'kg', style: SetStyle = 'straight'): Recommendation | null {
   if (cfg.progression.type === 'none' || !history.length) return null;
+  if (style === 'ascending') return recommendAscending(history, cfg, unit);
   const evals = history.map((h) => evaluateSession(h, cfg));
   const last = evals[evals.length - 1];
   const load = last.load;
@@ -127,5 +130,59 @@ export function recommend(history: ExerciseSessionEntry[], cfg: ProgressionInput
     action: 'MANTENER', currentLoad: load, nextLoad: load, targetReps, reasons,
     goal: `Mantener ${fmt(load)} ${unit} y buscar ${targetReps.join(' / ')} repeticiones con buena técnica.`,
     stagnation, basedOnSessionIds: [last.entry.session.id],
+  };
+}
+
+// ---------- Series ascendentes (§21) ----------
+
+const RIR_LABEL = (i: number, n: number) => i === n - 1 ? 'al fallo' : i === 0 && n > 2 ? 'RIR 4' : 'RIR 1-2';
+
+/**
+ * Series ascendentes: la serie que decide es la última con la carga más alta (la que va al fallo).
+ * SUBIR si esa serie llega al máximo del rango en `upSessions` sesiones seguidas con esa carga;
+ * BAJAR si queda por debajo del mínimo en `downSessions` seguidas; si no, MANTENER y +1 rep en esa serie.
+ * Las series de aproximación mantienen sus repeticiones y se mueven con la carga de la serie top.
+ */
+export function recommendAscending(history: ExerciseSessionEntry[], cfg: ProgressionInput, unit = 'kg'): Recommendation {
+  const tops = history.map((h) => {
+    const load = Math.max(...h.sets.map((s) => s.weight ?? 0));
+    const top = [...h.sets].reverse().find((s) => s.weight === load)!;
+    return { entry: h, load, reps: top.reps ?? 0 };
+  });
+  const last = tops[tops.length - 1];
+  const load = last.load;
+  const sameLoad: typeof tops = [];
+  for (let i = tops.length - 1; i >= 0 && tops[i].load === load; i--) sameLoad.unshift(tops[i]);
+  const up = Math.max(1, cfg.progression.upSessions);
+  const down = Math.max(1, cfg.progression.downSessions);
+  const recent = (n: number) => sameLoad.slice(-n);
+  const lastSets = last.entry.sets;
+  const reasons = [`Última sesión: ${lastSets.map((s) => `${fmt(s.weight)}×${s.reps}`).join(', ')} ${unit}. Cuenta la serie más pesada (${fmt(load)} ${unit} × ${last.reps}), la que va al fallo; rango ${cfg.repMin}–${cfg.repMax}.`];
+
+  let action: Action = 'MANTENER';
+  let next = load;
+  let topReps = Math.min(cfg.repMax, last.reps < cfg.repMax ? last.reps + 1 : last.reps);
+  if (recent(up).length === up && recent(up).every((t) => t.reps >= cfg.repMax)) {
+    action = 'SUBIR'; next = load + cfg.increment; topReps = cfg.repMin;
+    reasons.push(`La serie al fallo llegó a ${cfg.repMax} repeticiones${up > 1 ? ` en ${up} sesiones seguidas` : ''}: toca subir.`);
+  } else if (recent(down).length === down && recent(down).every((t) => t.reps < cfg.repMin)) {
+    action = 'BAJAR'; next = Math.max(0, load - cfg.increment); topReps = cfg.repMin;
+    reasons.push(`La serie al fallo quedó por debajo de ${cfg.repMin} en ${down} sesiones seguidas.`);
+  } else {
+    topReps = Math.max(cfg.repMin, topReps);
+    reasons.push(last.reps >= cfg.repMax ? `Llegaste al máximo; se necesitan ${up} sesiones seguidas para subir.` : `Busca una repetición más en la serie al fallo.`);
+  }
+  const delta = next - load;
+  const topIdx = lastSets.length - 1 - [...lastSets].reverse().findIndex((s) => s.weight === load);
+  const plan = lastSets.map((s, i) => ({
+    weight: Math.max(0, (s.weight ?? 0) + delta),
+    reps: i === topIdx ? topReps : s.reps ?? cfg.repMin,
+  }));
+  const n = plan.length;
+  const goal = plan.map((p, i) => `${fmt(p.weight)}×${p.reps} (${RIR_LABEL(i, n)})`).join(', ');
+  return {
+    action, currentLoad: load, nextLoad: next, targetReps: plan.map((p) => p.reps), plan, reasons,
+    goal: `Próxima sesión: ${goal}.`, stagnation: false,
+    basedOnSessionIds: (action === 'SUBIR' ? recent(up) : action === 'BAJAR' ? recent(down) : [last]).map((t) => t.entry.session.id),
   };
 }

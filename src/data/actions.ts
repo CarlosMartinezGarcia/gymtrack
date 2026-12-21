@@ -365,6 +365,13 @@ async function _applyRecommendation(seId: string) {
   const rec = recommendationFor(se.exerciseId, se, se.sessionId);
   if (!rec) return;
   const pending = setsOf(seId).filter((s) => s.status === 'pending' && !s.warmup);
+  if (rec.plan?.length) {
+    // Series ascendentes (§21): cada serie pendiente toma el peso y las reps de su posición en el plan.
+    const doneCount = setsOf(seId).filter((s) => s.status === 'done' && !s.warmup).length;
+    const plan = rec.plan;
+    await commit(pending.map((s, i) => { const p = plan[Math.min(plan.length - 1, doneCount + i)]; return { t: 'sets', row: { id: s.id, sugWeight: p.weight, sugReps: p.reps } } as Change; }));
+    return;
+  }
   await commit(pending.map((s, i) => ({ t: 'sets', row: { id: s.id, sugWeight: rec.nextLoad, sugReps: rec.targetReps[i] ?? rec.targetReps[rec.targetReps.length - 1] } }) as Change));
 }
 

@@ -112,7 +112,12 @@ export interface Profile extends Base {
   vibration: boolean;
   keepAwake: boolean;
   weightGoalKg?: number | null;
+  /** Forma de hacer las series (§21). Sin valor = 'straight' (series rectas). */
+  setStyle?: SetStyle;
 }
+
+/** straight = misma carga en todas las series; ascending = aproximación (RIR 4) → RIR 1-2 → última al fallo, subiendo peso. */
+export type SetStyle = 'straight' | 'ascending';
 
 export interface TableMap {
   profile: Profile;

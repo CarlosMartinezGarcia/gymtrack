@@ -35,6 +35,8 @@ export function Settings() {
         <label className="switch"><span>Sonido al terminar el descanso</span><input type="checkbox" checked={p.sound} onChange={(e) => up({ sound: e.target.checked })} /></label>
         <label className="switch"><span>Vibración<br /><span className="tiny muted">{canVibrate() ? 'Disponible en este navegador' : 'No disponible en este navegador (Safari en iPhone no la admite)'}</span></span>
           <input type="checkbox" checked={p.vibration} disabled={!canVibrate()} onChange={(e) => up({ vibration: e.target.checked })} /></label>
+        <label className="switch"><span>Series ascendentes<br /><span className="tiny muted">Primera de aproximación (RIR 4), segunda a RIR 1-2 y la última al fallo, subiendo peso. Las sugerencias siguen esa escalera y la progresión se mide con la serie al fallo.</span></span>
+          <input type="checkbox" checked={p.setStyle === 'ascending'} onChange={(e) => up({ setStyle: e.target.checked ? 'ascending' : 'straight' })} /></label>
         <label className="switch"><span>Mantener la pantalla encendida durante el entreno</span><input type="checkbox" checked={p.keepAwake} onChange={(e) => up({ keepAwake: e.target.checked })} /></label>
         <div className="switch"><span>Descanso por defecto en ejercicios nuevos</span>
           <select className="input" style={{ width: 110 }} value={p.defaultRestSec} onChange={(e) => up({ defaultRestSec: Number(e.target.value) })}>
