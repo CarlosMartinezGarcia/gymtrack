@@ -75,7 +75,7 @@ export function targetsFromExercise(e: Exercise): ExerciseTargets {
 
 export function recommendationFor(exerciseId: string, cfg: ExerciseTargets, beforeSessionId?: string): Recommendation | null {
   const e = get('exercises', exerciseId);
-  return recommend(history(exerciseId, beforeSessionId), cfg, e?.unit ?? 'kg');
+  return recommend(history(exerciseId, beforeSessionId), cfg, e?.unit ?? 'kg', profile().setStyle ?? 'straight');
 }
 
 export function sessionDuration(s: Session, now = Date.now()): number {
