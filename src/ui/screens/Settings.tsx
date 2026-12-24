@@ -10,7 +10,8 @@ import { attempt, choose, confirm, Sheet, toast } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { syncText } from '../components/SyncChip';
 import { beep, canVibrate, unlockAudio } from '../restTimer';
-import { fmtRest } from '../format';
+import { fmtRest, toLocalInput } from '../format';
+import { parseStartDate } from '../../domain/startDate';
 
 export function Settings() {
   useData();
@@ -46,6 +47,8 @@ export function Settings() {
         <p className="tiny muted" style={{ marginTop: 10 }}>Los avisos funcionan con la app abierta. Con la pantalla bloqueada o la app en segundo plano, el navegador no garantiza el sonido; al volver verás cuánto hace que terminó el descanso.</p>
       </div>
 
+      <StartDateSection />
+
       <SyncSection />
 
       <div className="section-title">Copias de seguridad</div>
@@ -78,6 +81,31 @@ export function Settings() {
   );
 }
 declare const __APP_VERSION__: string;
+
+/** Fecha desde la que cuenta el historial (§22). */
+function StartDateSection() {
+  const saved = profile().startDate ?? '';
+  const [value, setValue] = useState(saved);
+  useEffect(() => setValue(saved), [saved]);
+  const save = (v: string) => attempt(() => updateProfile({ startDate: v || null }));
+  return (
+    <>
+      <div className="section-title">Fecha de inicio</div>
+      <div className="card">
+        <label className="field"><span>Contar solo desde</span>
+          <input className="input" type="date" max={toLocalInput(Date.now()).slice(0, 10)} value={value}
+            onChange={(e) => {
+              const v = e.target.value;
+              setValue(v);
+              const t = parseStartDate(v);
+              if (t != null && t <= Date.now()) void save(v);
+            }} /></label>
+        {saved && <button className="btn sm" style={{ marginTop: 10 }} onClick={() => save('')}>Quitar fecha y contar todo</button>}
+        <p className="tiny muted" style={{ marginTop: 10 }}>Las gráficas, los récords, la carta de fuerza, los pesos sugeridos y la secuencia ignoran lo anterior a ese día. No se borra nada: si quitas la fecha, vuelve todo.</p>
+      </div>
+    </>
+  );
+}
 
 function SyncSection() {
   const st = useSync();

@@ -215,3 +215,12 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
   - «Usar como sugerencia» rellena cada serie pendiente con su peso y repeticiones del plan.
 - Con series rectas el motor de §6 no cambia. Sin cambios de formato: campo opcional en el perfil.
 - Tests: `tests/unit/ascending.test.ts`.
+
+## 22. Fecha de inicio
+
+- Configuración → «Fecha de inicio»: las sesiones anteriores a ese día (hora local, el propio día cuenta) dejan de contar. Petición de Carlos, 24/12/2026: empezó el 13/12 y lo anterior eran pruebas y otro gimnasio.
+- Afecta a todo lo que se calcula con sesiones: gráficas, récords, tendencia, carta de fuerza, «última vez», recomendación de carga, secuencia de rutinas, último entreno y entrenos de la semana. Un ejercicio sin sesiones desde esa fecha empieza sin peso sugerido.
+- Peso corporal: la gráfica, las medias semanales y el cambio del periodo empiezan en esa fecha. El peso actual, la lista de registros y el peso usado para calorías y carta de fuerza siguen usando todos los registros.
+- **No borra nada**: el historial oculta las sesiones anteriores tras un botón, las copias JSON las incluyen y al quitar la fecha vuelve a contar todo.
+- Campo nuevo y opcional en el perfil (`profile.startDate`, 'AAAA-MM-DD'): sin valor cuenta todo, así que no necesita migración. Se sincroniza con la cuenta y es propio de cada usuario.
+- Lógica en `src/domain/startDate.ts`; el filtro se aplica en `countedSessions` (`src/data/queries.ts`). Tests: `tests/unit/startDate.test.ts`.

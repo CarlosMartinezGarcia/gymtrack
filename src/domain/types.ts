@@ -114,6 +114,8 @@ export interface Profile extends Base {
   weightGoalKg?: number | null;
   /** Forma de hacer las series (§21). Sin valor = 'straight' (series rectas). */
   setStyle?: SetStyle;
+  /** Primer día que cuenta, 'AAAA-MM-DD' en hora local (§22). Sin valor = cuenta todo el historial. */
+  startDate?: string | null;
 }
 
 /** straight = misma carga en todas las series; ascending = aproximación (RIR 4) → RIR 1-2 → última al fallo, subiendo peso. */
