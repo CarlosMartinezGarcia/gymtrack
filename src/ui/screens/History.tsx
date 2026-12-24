@@ -1,7 +1,7 @@
 import { cardioPlacement, needsPlacement } from '../cardioPlace';
 import { useState } from 'react';
 import { all, get } from '../../data/store';
-import { sessionCalories, sessionDuration, sessionExercises, sessionsSorted, setsOfSession } from '../../data/queries';
+import { countedSessions, sessionCalories, sessionDuration, sessionExercises, sessionsSorted, setsOfSession } from '../../data/queries';
 import * as A from '../../data/actions';
 import { possibleDuplicates } from '../../domain/duplicates';
 import { estimateCalories, INTENSITY_LABEL } from '../../domain/calories';
@@ -20,7 +20,11 @@ const STATUS_BADGE: Record<SessionStatus, string> = { completed: 'up', draft: 'w
 
 export function HistoryList() {
   useData();
-  const sessions = sessionsSorted();
+  const everything = sessionsSorted();
+  const counted = new Set(countedSessions().map((s) => s.id));
+  const [showOld, setShowOld] = useState(false);
+  const hidden = everything.filter((s) => !counted.has(s.id)).length;
+  const sessions = showOld ? everything : everything.filter((s) => counted.has(s.id) || s.status === 'active');
   const dupes = possibleDuplicates(sessions);
   const [filter, setFilter] = useState<'all' | 'completed' | 'other'>('all');
   const shown = sessions.filter((s) => filter === 'all' || (filter === 'completed' ? s.status === 'completed' : s.status !== 'completed'));
@@ -58,6 +62,11 @@ export function HistoryList() {
           </div>
         </div>
       ))}
+      {hidden > 0 && (
+        <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={() => setShowOld(!showOld)}>
+          {showOld ? 'Ocultar las anteriores a la fecha de inicio' : `Ver ${hidden} ${hidden === 1 ? 'anterior' : 'anteriores'} a la fecha de inicio (no ${hidden === 1 ? 'cuenta' : 'cuentan'})`}
+        </button>
+      )}
     </div>
   );
 }

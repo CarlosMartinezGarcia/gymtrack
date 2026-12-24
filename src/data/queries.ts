@@ -8,6 +8,7 @@ import { cardioMachine, isCardio, isDoneCardio } from '../domain/cardio';
 import { libraryExercise } from '../domain/library';
 import { recommend, type Recommendation } from '../domain/progression';
 import { nextRoutine } from '../domain/sequence';
+import { sinceStart } from '../domain/startDate';
 
 export const PROFILE_ID = 'profile';
 export const DEFAULT_PROFILE: Profile = {
@@ -42,15 +43,19 @@ export function setsOfSession(sessionId: string): WorkSet[] {
 export function sessionsSorted(): Session[] {
   return all('sessions').sort((a, b) => b.startedAt - a.startedAt);
 }
+/** Sesiones desde la fecha de inicio (§22): las únicas que cuentan para gráficas, récords, sugerencias y secuencia. */
+export function countedSessions(): Session[] {
+  return sinceStart(all('sessions'), profile().startDate, (s) => s.startedAt);
+}
 export function activeSession(): Session | undefined {
   return all('sessions').filter((s) => s.status === 'active').sort((a, b) => b.startedAt - a.startedAt)[0];
 }
 export function suggestion() {
-  return nextRoutine(all('routines'), all('sessions'), all('sets'));
+  return nextRoutine(all('routines'), countedSessions(), all('sets'));
 }
 
 export function history(exerciseId: string, beforeSessionId?: string): ExerciseSessionEntry[] {
-  const h = exerciseHistory(exerciseId, all('sessions'), all('sets'));
+  const h = exerciseHistory(exerciseId, countedSessions(), all('sets'));
   if (!beforeSessionId) return h;
   const cur = get('sessions', beforeSessionId);
   return cur ? h.filter((e) => e.session.id !== beforeSessionId && e.session.startedAt < cur.startedAt) : h;
@@ -58,7 +63,7 @@ export function history(exerciseId: string, beforeSessionId?: string): ExerciseS
 
 /** Última aparición del ejercicio en una sesión completada (series hechas, incluido calentamiento) anterior a `before`. */
 export function previousPerformance(exerciseId: string, before?: number): { session: Session; sets: WorkSet[] } | null {
-  const sessions = all('sessions')
+  const sessions = countedSessions()
     .filter((s) => s.status === 'completed' && (before == null || s.startedAt < before))
     .sort((a, b) => b.startedAt - a.startedAt);
   const sets = all('sets');

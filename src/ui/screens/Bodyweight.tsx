@@ -3,6 +3,7 @@ import { all } from '../../data/store';
 import { profile } from '../../data/queries';
 import { deleteBodyweight, saveBodyweight, updateProfile } from '../../data/actions';
 import { latestWeight, periodChange, weeklyAverages } from '../../domain/bodyweight';
+import { sinceStart } from '../../domain/startDate';
 import type { BodyWeight } from '../../domain/types';
 import { useData } from '../hooks';
 import { attempt, confirm, Sheet } from '../components/Dialogs';
@@ -25,9 +26,11 @@ export function Bodyweight() {
 
   const now = Date.now();
   const from = period ? now - period * 86_400_000 : 0;
-  const inPeriod = entries.filter((e) => e.measuredAt >= from).sort((a, b) => a.measuredAt - b.measuredAt);
+  // Gráfica y medias desde la fecha de inicio (§22); el peso actual y la lista usan todos los registros.
+  const counted = sinceStart(entries, profile().startDate, (e) => e.measuredAt);
+  const inPeriod = counted.filter((e) => e.measuredAt >= from).sort((a, b) => a.measuredAt - b.measuredAt);
   const weeks = weeklyAverages(inPeriod);
-  const change = periodChange(entries, from, now);
+  const change = periodChange(counted, from, now);
 
   const add = async () => {
     const n = parseNum(kg);

@@ -1,5 +1,5 @@
 import { all } from '../../data/store';
-import { activeSession, history, profile, sessionDuration, routineExercises, suggestion, recommendationFor, setsOfSession } from '../../data/queries';
+import { activeSession, countedSessions, history, profile, sessionDuration, routineExercises, suggestion, recommendationFor, setsOfSession } from '../../data/queries';
 import { latestWeight } from '../../domain/bodyweight';
 import { weekStart } from '../../domain/bodyweight';
 import { sessionPRs, type PersonalRecord } from '../../domain/metrics';
@@ -17,7 +17,7 @@ export function Home() {
   const act = activeSession();
   const sug = suggestion();
   const routines = all('routines');
-  const sessions = all('sessions');
+  const sessions = countedSessions();
   const sets = all('sets');
   const valid = sessions.filter((s) => isValidSession(s, sets.filter((x) => x.sessionId === s.id))).sort((a, b) => b.startedAt - a.startedAt);
   const last = valid[0];
