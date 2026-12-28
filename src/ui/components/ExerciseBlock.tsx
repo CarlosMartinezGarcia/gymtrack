@@ -1,9 +1,11 @@
 // Tarjeta de un ejercicio dentro de una sesión: se usa en el entrenamiento en curso y al editar el historial.
 import { useState } from 'react';
 import { get } from '../../data/store';
-import { plannedSetsFor, previousPerformance, profile, recommendationFor, sessionExercises, setsOf } from '../../data/queries';
+import { plannedSetsFor, previousPain, previousPerformance, profile, recommendationFor, sessionExercises, setsOf } from '../../data/queries';
 import { cardioLine, cardioMachine, cardioPhases, INCLINE_LABEL, INTENSITY_LABEL, isCardio, isDoneCardio, PHASE_LABEL, type Incline } from '../../domain/cardio';
-import type { Intensity } from '../../domain/types';
+import type { Intensity, PainZone } from '../../domain/types';
+import { PAIN_LABEL, painText, togglePain } from '../../domain/pain';
+import { effortTarget } from '../../domain/progression';
 import * as A from '../../data/actions';
 import type { SessionExercise, WorkSet } from '../../domain/types';
 import { ACTION_CLASS, fmt, fmtRest, relDay, setsLine } from '../format';
@@ -35,6 +37,7 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
   const siblings = sessionExercises(se.sessionId);
   const phase = cardio ? cardioPhases(siblings.map((x) => isCardio(get('exercises', x.exerciseId))))[siblings.findIndex((x) => x.id === se.id)] : null;
   const rec = mode === 'live' && !cardio ? recommendationFor(se.exerciseId, se, se.sessionId) : null;
+  const lastPain = mode === 'live' ? previousPain(se.exerciseId, se.sessionId) : [];
   const showRec = !!rec && sets.some((s) => s.status === 'pending');
   // Las series ya vienen rellenas con la recomendación (§23); el botón solo hace falta si alguna pendiente no la lleva.
   const plan = showRec ? plannedSetsFor(se.exerciseId, se, se.sessionId) : null;
@@ -104,6 +107,8 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
 
       {open && !cardio && (
         <div className="ex-body">
+          {lastPain.length > 0 && <p className="notice small" style={{ margin: '0 0 10px' }}>La última vez te molestó {painText(lastPain)}.{rec ? ' Hoy no se propone subir peso.' : ''}</p>}
+
           {!showRec && (
             <div className="prev-line">
               {prev ? <>Última vez ({relDay(prev.session.startedAt)}): <span className="num">{setsLine(prev.sets)}</span> {unit}</> : 'Primera vez con este ejercicio.'}
@@ -127,6 +132,7 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
           <div className="set-head"><span /><span>Peso ({unit})</span><span>Reps</span><span /><span /></div>
           {sets.map((s) => {
             const n = s.warmup ? 'C' : String(work.indexOf(s) + 1);
+            const effort = mode === 'live' && !s.warmup ? effortTarget(work.indexOf(s), work.length, profile().setStyle ?? 'straight', se.progression?.targetRir) : null;
             const meta = [s.rir != null ? `RIR ${s.rir}` : '', s.rpe != null ? `RPE ${s.rpe}` : '', s.notes ?? ''].filter(Boolean).join(', ');
             return (
               <div key={s.id} className={`set${s.status === 'done' ? ' done' : ''}`}>
@@ -137,7 +143,7 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
                   <Icon name="check" size={26} stroke={3} />
                 </button>
                 <button className="more" onClick={() => setSetSheet(s)} aria-label={`Más opciones serie ${n}`}><Icon name="dots" stroke={3} size={18} /></button>
-                {meta && <span className="set-meta">{meta}</span>}
+                {(effort || meta) && <span className="set-meta">{effort && <b className="effort">Objetivo: {effort}</b>}{effort && meta ? ' · Hecho: ' : ''}{meta}</span>}
               </div>
             );
           })}
@@ -147,6 +153,14 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
             {mode === 'live' && se.restSec > 0 && (
               <button className="btn sm" onClick={() => startRest(se.restSec, ex?.name)}><Icon name="clock" size={18} /> Descanso {fmtRest(se.restSec)}</button>
             )}
+          </div>
+
+          <div className="pain-row">
+            <span className="small muted">¿Molestias?</span>
+            {(Object.keys(PAIN_LABEL) as PainZone[]).map((z) => {
+              const on = !!se.painZones?.includes(z);
+              return <button key={z} className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => attempt(() => A.updateSessionExercise(se.id, { painZones: togglePain(se.painZones, z) }))}>{PAIN_LABEL[z]}</button>;
+            })}
           </div>
 
           {notesOpen && (

@@ -234,3 +234,18 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - Sin recomendación (progresión desactivada) se sugieren los valores de la última sesión; sin historial, nada. Las series de calentamiento repiten las de la última sesión.
 - «Repetir como nuevo entrenamiento» sigue copiando la sesión elegida. En ese caso, o en una sesión empezada con una versión anterior, aparece el botón «Poner pesos sugeridos».
 - Sin cambios de datos. Lógica en `plannedSets` (`src/domain/progression.ts`). Tests: `tests/unit/plannedSets.test.ts`.
+
+## 24. Esfuerzo que toca en cada serie
+
+- Entrenando, debajo de cada serie de trabajo se ve su objetivo. Con «Series ascendentes» (§21): la primera RIR 4 (si hay más de dos), las intermedias RIR 1-2 y la última al fallo. Con series rectas, el RIR objetivo del ejercicio si está configurado; si no, nada. Petición de Carlos, 28/12/2026.
+- Depende de la posición, así que se recalcula al añadir o quitar series. Es una guía: el RIR real se sigue apuntando aparte y no se rellena solo.
+- Lógica en `effortTarget` (`src/domain/progression.ts`). Tests: `tests/unit/pain.test.ts`.
+
+## 25. Molestias
+
+- En cada ejercicio de fuerza de la sesión se puede marcar, con un toque, si molestó el hombro, la rodilla u otra zona (también al editar el historial). Petición de Carlos, 28/12/2026.
+- La siguiente vez que toca ese ejercicio se avisa y la recomendación nunca es SUBIR: si tocaba subir, se mantiene la carga y se explica. BAJAR y MANTENER no cambian.
+- Solo cuenta la última vez que se hizo: si se repite sin marcar molestias, vuelve a poder subir. Si el ejercicio se saltó (sin series ni molestias), esa vez no cuenta.
+- Es un registro, no un consejo médico: la app no baja el peso por su cuenta.
+- Si se cambia por otro ejercicio durante el entrenamiento con molestias marcadas, el que molestó conserva sus series hechas y la marca, y el nuevo se añade detrás.
+- Campo nuevo y opcional `sessionExercises.painZones`: sin valor = sin molestias, así que no necesita migración. Lógica en `src/domain/pain.ts`. Tests: `tests/unit/pain.test.ts`.

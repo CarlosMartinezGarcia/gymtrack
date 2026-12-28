@@ -70,11 +70,15 @@ export interface Session extends Base {
   notes?: string;
 }
 
+export type PainZone = 'shoulder' | 'knee' | 'other';
+
 export interface SessionExercise extends Base, ExerciseTargets {
   sessionId: string;
   exerciseId: string;
   position: number;
   notes?: string;
+  /** Zonas que molestaron al hacerlo (§25). Opcional: los datos antiguos no lo tienen. */
+  painZones?: PainZone[];
 }
 
 export type SetStatus = 'pending' | 'done';

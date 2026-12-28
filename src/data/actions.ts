@@ -283,12 +283,25 @@ async function _removeSessionExercise(seId: string) {
   await commit([del('sessionExercises', seId), ...setsOf(seId).map((s) => del('sets', s.id))]);
 }
 
-/** Corrige qué ejercicio se hizo: cambia la referencia del ejercicio y de todas sus series. Las que siguen sin datos pasan a sugerir los pesos del nuevo. */
+/** Corrige qué ejercicio se hizo: cambia la referencia del ejercicio y de todas sus series. Las que siguen sin datos pasan a sugerir los pesos del nuevo.
+ *  Entrenando y con molestias marcadas no es una corrección: el ejercicio que molestó se queda con lo hecho y el nuevo entra detrás (§25). */
 async function _replaceSessionExercise(seId: string, exerciseId: string) {
   const se = get('sessionExercises', seId)!;
   const list = setsOf(seId);
+  const session = get('sessions', se.sessionId)!;
+  if (session.status === 'active' && se.painZones?.length) {
+    const order = sessionExercises(se.sessionId);
+    const at = order.findIndex((x) => x.id === seId) + 1;
+    const changes = sessionChanges(se.sessionId, [{ exerciseId, targets: targetsFromExercise(get('exercises', exerciseId)!) }], session.startedAt);
+    (changes[0].row as Partial<SessionExercise>).position = at;
+    order.slice(at).forEach((x, i) => changes.push({ t: 'sessionExercises', row: { id: x.id, position: at + 1 + i } }));
+    order.slice(0, at).forEach((x, i) => changes.push({ t: 'sessionExercises', row: { id: x.id, position: i } }));
+    list.filter((s) => s.status === 'pending').forEach((s) => changes.push(del('sets', s.id)));
+    await commit(changes);
+    return;
+  }
   const work = list.filter((s) => !s.warmup);
-  const sug = suggestedSets(exerciseId, se, get('sessions', se.sessionId)!.startedAt, se.sessionId).filter((s) => !s.warmup);
+  const sug = suggestedSets(exerciseId, se, session.startedAt, se.sessionId).filter((s) => !s.warmup);
   await commit([
     { t: 'sessionExercises', row: { id: seId, exerciseId } },
     ...list.map((s) => {
