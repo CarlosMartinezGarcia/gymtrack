@@ -4,7 +4,7 @@ import { isCardio, isDoneCardio, validateCardio } from '../domain/cardio';
 import { TEMPLATE_BY_ID, freeRoutineName, resolveExercise } from '../domain/templates';
 import { commit, del, get, all, uuid, type Change } from './store';
 import { DEFAULT_PROGRESSION, type Exercise, type ExerciseTargets, type Profile, type Routine, type RoutineExercise, type Session, type SessionExercise, type SessionStatus, type WorkSet, type BodyWeight } from '../domain/types';
-import { PROFILE_ID, byPos, previousPerformance, routineExercises, sessionExercises, setsOf, setsOfSession, profile, targetsFromExercise, recommendationFor } from './queries';
+import { PROFILE_ID, byPos, previousPerformance, routineExercises, sessionExercises, setsOf, setsOfSession, profile, targetsFromExercise, plannedSetsFor } from './queries';
 
 // ---------- Perfil ----------
 export async function updateProfile(patch: Partial<Profile>) {
@@ -188,12 +188,15 @@ export async function reorderRoutineExercises(orderedIds: string[]) {
 // ---------- Sesiones ----------
 type Source = { exerciseId: string; targets: ExerciseTargets; suggestions?: { weight: number | null; reps: number | null }[] };
 
-function suggestedSets(exerciseId: string, targets: ExerciseTargets, before: number) {
+/** Valores sugeridos al empezar: los de la recomendación (§23) o, si no la hay, los de la última sesión. */
+function suggestedSets(exerciseId: string, targets: ExerciseTargets, before: number, sessionId: string) {
   const prev = previousPerformance(exerciseId, before);
   const work = prev?.sets.filter((s) => !s.warmup) ?? [];
   const n = Math.max(targets.sets, work.length);
   const out: { weight: number | null; reps: number | null; warmup: boolean }[] = [];
   for (const w of prev?.sets.filter((s) => s.warmup) ?? []) out.push({ weight: w.weight, reps: w.reps, warmup: true });
+  const plan = plannedSetsFor(exerciseId, targets, sessionId);
+  if (plan) return [...out, ...plan.map((p) => ({ ...p, warmup: false }))];
   for (let i = 0; i < n; i++) {
     const p = work[i] ?? work[work.length - 1];
     out.push({ weight: p?.weight ?? null, reps: p?.reps ?? null, warmup: false });
@@ -216,7 +219,7 @@ function sessionChanges(sessionId: string, sources: Source[], startedAt: number)
       changes.push({ t: 'sets', row: { sessionId, sessionExerciseId: seId, exerciseId: src.exerciseId, position: 0, weight: null, reps: null, status: 'pending', warmup: false, ...lastCardio(src.exerciseId, startedAt) } });
       return;
     }
-    const sug = src.suggestions?.map((s) => ({ ...s, warmup: false })) ?? suggestedSets(src.exerciseId, src.targets, startedAt);
+    const sug = src.suggestions?.map((s) => ({ ...s, warmup: false })) ?? suggestedSets(src.exerciseId, src.targets, startedAt, sessionId);
     sug.forEach((s, j) => changes.push({
       t: 'sets', row: {
         sessionId, sessionExerciseId: seId, exerciseId: src.exerciseId, position: j,
@@ -280,11 +283,19 @@ async function _removeSessionExercise(seId: string) {
   await commit([del('sessionExercises', seId), ...setsOf(seId).map((s) => del('sets', s.id))]);
 }
 
-/** Corrige qué ejercicio se hizo: cambia la referencia del ejercicio y de todas sus series. */
+/** Corrige qué ejercicio se hizo: cambia la referencia del ejercicio y de todas sus series. Las que siguen sin datos pasan a sugerir los pesos del nuevo. */
 async function _replaceSessionExercise(seId: string, exerciseId: string) {
+  const se = get('sessionExercises', seId)!;
+  const list = setsOf(seId);
+  const work = list.filter((s) => !s.warmup);
+  const sug = suggestedSets(exerciseId, se, get('sessions', se.sessionId)!.startedAt, se.sessionId).filter((s) => !s.warmup);
   await commit([
     { t: 'sessionExercises', row: { id: seId, exerciseId } },
-    ...setsOf(seId).map((s) => ({ t: 'sets', row: { id: s.id, exerciseId } }) as Change),
+    ...list.map((s) => {
+      const p = s.warmup ? undefined : sug[Math.min(work.indexOf(s), sug.length - 1)];
+      const fresh = s.status === 'pending' && s.weight == null && s.reps == null;
+      return { t: 'sets', row: { id: s.id, exerciseId, ...(fresh ? { sugWeight: p?.weight ?? null, sugReps: p?.reps ?? null } : {}) } } as Change;
+    }),
   ]);
 }
 
@@ -359,20 +370,14 @@ async function _deleteSet(id: string) {
   await commit([del('sets', id)]);
 }
 
-/** Aplica la recomendación de progresión a las series pendientes del ejercicio. */
+/** Aplica la recomendación de progresión a las series pendientes del ejercicio, cada una según su posición (§23). */
 async function _applyRecommendation(seId: string) {
   const se = get('sessionExercises', seId)!;
-  const rec = recommendationFor(se.exerciseId, se, se.sessionId);
-  if (!rec) return;
-  const pending = setsOf(seId).filter((s) => s.status === 'pending' && !s.warmup);
-  if (rec.plan?.length) {
-    // Series ascendentes (§21): cada serie pendiente toma el peso y las reps de su posición en el plan.
-    const doneCount = setsOf(seId).filter((s) => s.status === 'done' && !s.warmup).length;
-    const plan = rec.plan;
-    await commit(pending.map((s, i) => { const p = plan[Math.min(plan.length - 1, doneCount + i)]; return { t: 'sets', row: { id: s.id, sugWeight: p.weight, sugReps: p.reps } } as Change; }));
-    return;
-  }
-  await commit(pending.map((s, i) => ({ t: 'sets', row: { id: s.id, sugWeight: rec.nextLoad, sugReps: rec.targetReps[i] ?? rec.targetReps[rec.targetReps.length - 1] } }) as Change));
+  const plan = plannedSetsFor(se.exerciseId, se, se.sessionId);
+  if (!plan) return;
+  const work = setsOf(seId).filter((s) => !s.warmup);
+  await commit(work.flatMap((s, i) => s.status === 'pending' && plan[i]
+    ? [{ t: 'sets', row: { id: s.id, sugWeight: plan[i].weight, sugReps: plan[i].reps } } as Change] : []));
 }
 
 async function _finishSession(id: string, status: Exclude<SessionStatus, 'active'>, extra: Partial<Session> = {}) {

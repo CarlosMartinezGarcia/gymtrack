@@ -212,7 +212,7 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - Con el ajuste activo, el motor (`recommendAscending` en `src/domain/progression.ts`) mira solo la serie más pesada (si hay varias, la última): es la que va al fallo.
   - SUBIR si llega al máximo del rango en `upSessions` sesiones seguidas con esa carga; BAJAR si queda por debajo del mínimo en `downSessions` seguidas; si no, MANTENER con +1 repetición en esa serie.
   - El plan de la próxima sesión (`plan`) conserva la escalera de la última sesión: todas las series se mueven lo mismo que la top (± incremento) y las de aproximación mantienen sus repeticiones.
-  - «Usar como sugerencia» rellena cada serie pendiente con su peso y repeticiones del plan.
+  - Al empezar la sesión (§23) se rellena cada serie con su peso y repeticiones del plan.
 - Con series rectas el motor de §6 no cambia. Sin cambios de formato: campo opcional en el perfil.
 - Tests: `tests/unit/ascending.test.ts`.
 
@@ -224,3 +224,13 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - **No borra nada**: el historial oculta las sesiones anteriores tras un botón, las copias JSON las incluyen y al quitar la fecha vuelve a contar todo.
 - Campo nuevo y opcional en el perfil (`profile.startDate`, 'AAAA-MM-DD'): sin valor cuenta todo, así que no necesita migración. Se sincroniza con la cuenta y es propio de cada usuario.
 - Lógica en `src/domain/startDate.ts`; el filtro se aplica en `countedSessions` (`src/data/queries.ts`). Tests: `tests/unit/startDate.test.ts`.
+
+## 23. Pesos sugeridos automáticos
+
+- Al empezar una rutina, añadir un ejercicio o cambiarlo por otro, cada serie viene con el peso y las repeticiones de la recomendación (§6 o §21), sin pulsar nada. Petición de Carlos, 28/12/2026. Antes venían los de la última sesión.
+- La tarjeta que mostraba la sugerencia muestra ahora lo que se hizo en la última sesión, para comparar. El objetivo y los motivos quedan en el desplegable.
+- Siguen siendo valores sugeridos (`sugWeight`, `sugReps`): salen atenuados y solo cuentan al marcar la serie como hecha.
+- Con series rectas, si la última sesión tuvo cargas distintas se conserva esa escalera y todas las series se mueven lo mismo que la más pesada, para no poner la carga máxima en las de aproximación.
+- Sin recomendación (progresión desactivada) se sugieren los valores de la última sesión; sin historial, nada. Las series de calentamiento repiten las de la última sesión.
+- «Repetir como nuevo entrenamiento» sigue copiando la sesión elegida. En ese caso, o en una sesión empezada con una versión anterior, aparece el botón «Poner pesos sugeridos».
+- Sin cambios de datos. Lógica en `plannedSets` (`src/domain/progression.ts`). Tests: `tests/unit/plannedSets.test.ts`.

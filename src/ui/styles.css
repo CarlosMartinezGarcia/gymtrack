@@ -143,6 +143,7 @@ textarea.input { min-height: 80px; resize: vertical; }
 .ex.complete .ex-done-count { color: var(--green); }
 .prev-line { font-size: 13.5px; color: var(--muted); padding: 0 4px 10px; }
 .rec { border-radius: var(--radius-m); padding: 10px 12px; margin: 0 0 12px; background: var(--iron); border: 1px solid var(--iron-3); }
+.rec-last { font-size: 17px; font-weight: 700; margin-top: 4px; }
 .rec.up { border-color: rgba(69,196,134,.45); }
 .rec.down { border-color: rgba(240,100,90,.45); }
 .rec ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }

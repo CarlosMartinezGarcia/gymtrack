@@ -6,7 +6,7 @@ import { estimateByExercise, type CalorieItem, type SessionEstimate } from '../d
 import { FALLBACK_WEIGHT_KG, weightAt } from '../domain/calories';
 import { cardioMachine, isCardio, isDoneCardio } from '../domain/cardio';
 import { libraryExercise } from '../domain/library';
-import { recommend, type Recommendation } from '../domain/progression';
+import { plannedSets, recommend, type PlannedSet, type Recommendation } from '../domain/progression';
 import { nextRoutine } from '../domain/sequence';
 import { sinceStart } from '../domain/startDate';
 
@@ -81,6 +81,13 @@ export function targetsFromExercise(e: Exercise): ExerciseTargets {
 export function recommendationFor(exerciseId: string, cfg: ExerciseTargets, beforeSessionId?: string): Recommendation | null {
   const e = get('exercises', exerciseId);
   return recommend(history(exerciseId, beforeSessionId), cfg, e?.unit ?? 'kg', profile().setStyle ?? 'straight');
+}
+
+/** Pesos y repeticiones recomendados para cada serie de trabajo de la sesión (§23). Null si no hay recomendación. */
+export function plannedSetsFor(exerciseId: string, cfg: ExerciseTargets, beforeSessionId?: string): PlannedSet[] | null {
+  const rec = recommendationFor(exerciseId, cfg, beforeSessionId);
+  const last = history(exerciseId, beforeSessionId).at(-1);
+  return rec && last ? plannedSets(rec, last.sets, Math.max(cfg.sets, last.sets.length)) : null;
 }
 
 export function sessionDuration(s: Session, now = Date.now()): number {

@@ -133,6 +133,27 @@ export function recommend(history: ExerciseSessionEntry[], cfg: ProgressionInput
   };
 }
 
+export interface PlannedSet { weight: number; reps: number }
+
+/**
+ * Peso y repeticiones que se rellenan en cada serie de la próxima sesión (§23).
+ * Con plan (series ascendentes) se usa tal cual. Con series rectas, todas llevan la carga recomendada, salvo que
+ * la última sesión tuviera cargas distintas: entonces se conserva esa escalera y se mueve entera lo que cambie la más pesada.
+ */
+export function plannedSets(rec: Recommendation, lastSets: Pick<WorkSet, 'weight' | 'reps'>[], count: number): PlannedSet[] {
+  let base: PlannedSet[];
+  if (rec.plan?.length) base = rec.plan;
+  else if (lastSets.some((s) => s.weight !== rec.currentLoad)) {
+    const delta = rec.nextLoad - rec.currentLoad;
+    let top = 0;
+    base = lastSets.map((s) => ({
+      weight: Math.max(0, (s.weight ?? 0) + delta),
+      reps: s.weight === rec.currentLoad ? rec.targetReps[Math.min(top++, rec.targetReps.length - 1)] : s.reps ?? rec.targetReps[0],
+    }));
+  } else base = rec.targetReps.map((reps) => ({ weight: rec.nextLoad, reps }));
+  return Array.from({ length: count }, (_, i) => base[Math.min(i, base.length - 1)]);
+}
+
 // ---------- Series ascendentes (§21) ----------
 
 const RIR_LABEL = (i: number, n: number) => i === n - 1 ? 'al fallo' : i === 0 && n > 2 ? 'RIR 4' : 'RIR 1-2';

@@ -1,7 +1,7 @@
 // Tarjeta de un ejercicio dentro de una sesión: se usa en el entrenamiento en curso y al editar el historial.
 import { useState } from 'react';
 import { get } from '../../data/store';
-import { previousPerformance, profile, recommendationFor, sessionExercises, setsOf } from '../../data/queries';
+import { plannedSetsFor, previousPerformance, profile, recommendationFor, sessionExercises, setsOf } from '../../data/queries';
 import { cardioLine, cardioMachine, cardioPhases, INCLINE_LABEL, INTENSITY_LABEL, isCardio, isDoneCardio, PHASE_LABEL, type Incline } from '../../domain/cardio';
 import type { Intensity } from '../../domain/types';
 import * as A from '../../data/actions';
@@ -35,6 +35,10 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
   const siblings = sessionExercises(se.sessionId);
   const phase = cardio ? cardioPhases(siblings.map((x) => isCardio(get('exercises', x.exerciseId))))[siblings.findIndex((x) => x.id === se.id)] : null;
   const rec = mode === 'live' && !cardio ? recommendationFor(se.exerciseId, se, se.sessionId) : null;
+  const showRec = !!rec && sets.some((s) => s.status === 'pending');
+  // Las series ya vienen rellenas con la recomendación (§23); el botón solo hace falta si alguna pendiente no la lleva.
+  const plan = showRec ? plannedSetsFor(se.exerciseId, se, se.sessionId) : null;
+  const canApply = !!plan && work.some((s, i) => s.status === 'pending' && s.weight == null && plan[i] && (s.sugWeight !== plan[i].weight || s.sugReps !== plan[i].reps));
   const [picker, setPicker] = useState(false);
   const [notesOpen, setNotesOpen] = useState(!!se.notes);
   const [setSheet, setSetSheet] = useState<WorkSet | null>(null);
@@ -100,19 +104,22 @@ export function ExerciseBlock({ se, mode, open, onToggle, sessionStartedAt, isFi
 
       {open && !cardio && (
         <div className="ex-body">
-          <div className="prev-line">
-            {prev ? <>Última vez ({relDay(prev.session.startedAt)}): <span className="num">{setsLine(prev.sets)}</span> {unit}</> : 'Primera vez con este ejercicio.'}
-          </div>
+          {!showRec && (
+            <div className="prev-line">
+              {prev ? <>Última vez ({relDay(prev.session.startedAt)}): <span className="num">{setsLine(prev.sets)}</span> {unit}</> : 'Primera vez con este ejercicio.'}
+            </div>
+          )}
 
-          {rec && sets.some((s) => s.status === 'pending') && (
+          {showRec && rec && (
             <div className={`rec ${ACTION_CLASS[rec.action]}`}>
               <div className="row spread wrap">
-                <span style={{ whiteSpace: 'nowrap' }}><span className={`badge ${ACTION_CLASS[rec.action]}`}>{rec.action}</span> <b className="num">{fmt(rec.nextLoad)} {unit}</b></span>
-                <button className="btn sm" onClick={() => attempt(() => A.applyRecommendation(se.id), 'Sugerencia aplicada')}>Usar como sugerencia</button>
+                <span className="small muted">Última sesión{prev ? ` (${relDay(prev.session.startedAt)})` : ''}</span>
+                <span className={`badge ${ACTION_CLASS[rec.action]}`}>{rec.action}</span>
               </div>
-              <p className="small" style={{ margin: '8px 0 0' }}>{rec.goal}</p>
+              {prev && <div className="rec-last num">{setsLine(prev.sets)} {unit}</div>}
+              {canApply && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => attempt(() => A.applyRecommendation(se.id), 'Pesos sugeridos puestos')}>Poner pesos sugeridos</button>}
               {rec.stagnation && <p className="small" style={{ color: 'var(--yellow)', margin: '4px 0 0' }}>Posible estancamiento</p>}
-              <details className="why"><summary>Por qué</summary><ul>{rec.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+              <details className="why"><summary>Objetivo de hoy y por qué</summary><p className="small" style={{ margin: '6px 0 0' }}>{rec.goal}</p><ul>{rec.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
                 <p className="tiny faint" style={{ marginTop: 6 }}>Recomendación orientativa según las reglas configuradas para este ejercicio.</p></details>
             </div>
           )}
