@@ -270,6 +270,75 @@ await checkp(12, 'Exportar e importar sin duplicar', async () => {
   assert.equal(json2.data.sessions.length, countBefore, 'mismo número de sesiones');
 });
 
+await checkp(15, 'Al empezar, los pesos sugeridos ya están puestos y se ve la última sesión', async () => {
+  await navp('/routines');
+  await P().locator('.sortable-item', { hasText: 'A — Torso' }).locator('.grow > button').click();
+  await P().getByRole('button', { name: 'Empezar esta rutina' }).click();
+  const keep = P().getByRole('button', { name: /No, la siguiente seguirá siendo/ });
+  await keep.or(P().locator('.wk-head')).first().waitFor();
+  if (await keep.isVisible()) await keep.click();
+  await P().locator('.wk-head').waitFor();
+  const pb = cardp('Press banca plano');
+  if (!(await pb.getByLabel('Completar serie 1').isVisible())) await pb.locator('.ex-head').click();
+  for (const n of [1, 2, 3]) assert.equal(await pb.getByLabel(`peso serie ${n}`, { exact: true }).getAttribute('placeholder'), '65');
+  assert.match(await pb.locator('.rec').textContent() ?? '', /Última sesión.*62,5×12, 62,5×12, 62,5×12 kg/);
+  assert.equal(await pb.getByRole('button', { name: 'Poner pesos sugeridos' }).count(), 0);
+  await noHorizontalScroll(P(), 'entrenamiento con sugerencias');
+  await pb.scrollIntoViewIfNeeded();
+  await P().screenshot({ path: 'tests/e2e/workout-iphone-se.png' });
+  // Al cambiar de ejercicio no se arrastran los pesos del anterior.
+  await pb.getByLabel('Opciones de Press banca plano').click();
+  await P().getByRole('button', { name: 'Cambiar por otro ejercicio' }).click();
+  await P().getByPlaceholder('Buscar o escribir un nombre nuevo').fill('Sentadilla');
+  await P().locator('.sheet .list-item', { hasText: /^Sentadilla/ }).first().click();
+  assert.equal(await cardp('Sentadilla').getByLabel('peso serie 1', { exact: true }).getAttribute('placeholder'), '—');
+  await P().getByRole('button', { name: 'Terminar' }).click();
+  await P().getByRole('button', { name: 'Abandonar entrenamiento' }).click();
+  await P().getByRole('heading', { name: 'GymTrack' }).waitFor();
+});
+
+await checkp(16, 'Esfuerzo por serie y molestias: avisa y no propone subir la próxima vez', async () => {
+  const start = async () => {
+    await navp('/routines');
+    await P().locator('.sortable-item', { hasText: 'A — Torso' }).locator('.grow > button').click();
+    await P().getByRole('button', { name: 'Empezar esta rutina' }).click();
+    const keep = P().getByRole('button', { name: /No, la siguiente seguirá siendo/ });
+    await keep.or(P().locator('.wk-head')).first().waitFor();
+    if (await keep.isVisible()) await keep.click();
+    await P().locator('.wk-head').waitFor();
+    const c = cardp('Press banca plano');
+    if (!(await c.getByLabel('Completar serie 1').isVisible())) await c.locator('.ex-head').click();
+    return c;
+  };
+  await navp('/settings');
+  const asc = P().locator('label.switch', { hasText: 'Series ascendentes' }).locator('input');
+  await asc.click();
+  await P().waitForTimeout(200);
+  assert.ok(await asc.isChecked());
+  let pb = await start();
+  assert.deepEqual(await pb.locator('.effort').allTextContents(), ['Objetivo: RIR 4', 'Objetivo: RIR 1-2', 'Objetivo: al fallo']);
+  for (const [n, kg] of [[1, '50'], [2, '55'], [3, '65']] as const) await logSet(pb, n, kg, '12');
+  await pb.getByRole('button', { name: 'Hombro' }).click();
+  await finish();
+  pb = await start();
+  await pb.getByText('La última vez te molestó el hombro.').waitFor();
+  await pb.locator('.rec .badge', { hasText: 'MANTENER' }).waitFor();
+  assert.equal(await pb.getByLabel('peso serie 3', { exact: true }).getAttribute('placeholder'), '65');
+  await noHorizontalScroll(P(), 'molestias');
+  await P().screenshot({ path: 'tests/e2e/pain-iphone-se.png', fullPage: true });
+  // Cambiar de ejercicio por molestias conserva el que molestó.
+  await pb.getByRole('button', { name: 'Rodilla' }).click();
+  await pb.getByLabel('Opciones de Press banca plano').click();
+  await P().getByRole('button', { name: 'Cambiar por otro ejercicio' }).click();
+  await P().getByPlaceholder('Buscar o escribir un nombre nuevo').fill('Sentadilla');
+  await P().locator('.sheet .list-item', { hasText: /^Sentadilla/ }).first().click();
+  await cardp('Sentadilla').waitFor();
+  assert.equal(await cardp('Press banca plano').count(), 1);
+  await P().getByRole('button', { name: 'Terminar' }).click();
+  await P().getByRole('button', { name: 'Abandonar entrenamiento' }).click();
+  await P().getByRole('heading', { name: 'GymTrack' }).waitFor();
+});
+
 await checkp(11, 'Funciona en una pantalla pequeña de iPhone (320 × 568)', async () => {
   for (const path of ['/', '/routines', '/exercises', '/history', '/progress', '/weight', '/settings']) {
     await navp(path);

@@ -1,13 +1,14 @@
 // Consultas derivadas. Todo se recalcula desde los datos originales.
 import { all, get } from './store';
-import { alive, DEFAULT_PROGRESSION, type Exercise, type ExerciseTargets, type Profile, type RoutineExercise, type Session, type SessionExercise, type WorkSet } from '../domain/types';
+import { alive, DEFAULT_PROGRESSION, type Exercise, type ExerciseTargets, type PainZone, type Profile, type RoutineExercise, type Session, type SessionExercise, type WorkSet } from '../domain/types';
 import { exerciseHistory, isValidSet, type ExerciseSessionEntry } from '../domain/validity';
 import { estimateByExercise, type CalorieItem, type SessionEstimate } from '../domain/exerciseCalories';
 import { FALLBACK_WEIGHT_KG, weightAt } from '../domain/calories';
 import { cardioMachine, isCardio, isDoneCardio } from '../domain/cardio';
 import { libraryExercise } from '../domain/library';
-import { recommend, type Recommendation } from '../domain/progression';
+import { plannedSets, recommend, type PlannedSet, type Recommendation } from '../domain/progression';
 import { nextRoutine } from '../domain/sequence';
+import { lastPain } from '../domain/pain';
 import { sinceStart } from '../domain/startDate';
 
 export const PROFILE_ID = 'profile';
@@ -78,9 +79,23 @@ export function targetsFromExercise(e: Exercise): ExerciseTargets {
   return { sets: e.sets, repMin: e.repMin, repMax: e.repMax, increment: e.increment, restSec: e.restSec, progression: { ...DEFAULT_PROGRESSION, ...e.progression } };
 }
 
+/** Molestias de la última vez que se hizo el ejercicio, antes de la sesión indicada (§25). */
+export function previousPain(exerciseId: string, beforeSessionId?: string): PainZone[] {
+  const cur = beforeSessionId ? get('sessions', beforeSessionId) : undefined;
+  const sessions = countedSessions().filter((s) => !cur || (s.id !== cur.id && s.startedAt < cur.startedAt));
+  return lastPain(exerciseId, sessions, all('sessionExercises'), all('sets'));
+}
+
 export function recommendationFor(exerciseId: string, cfg: ExerciseTargets, beforeSessionId?: string): Recommendation | null {
   const e = get('exercises', exerciseId);
-  return recommend(history(exerciseId, beforeSessionId), cfg, e?.unit ?? 'kg', profile().setStyle ?? 'straight');
+  return recommend(history(exerciseId, beforeSessionId), cfg, e?.unit ?? 'kg', profile().setStyle ?? 'straight', previousPain(exerciseId, beforeSessionId));
+}
+
+/** Pesos y repeticiones recomendados para cada serie de trabajo de la sesión (§23). Null si no hay recomendación. */
+export function plannedSetsFor(exerciseId: string, cfg: ExerciseTargets, beforeSessionId?: string): PlannedSet[] | null {
+  const rec = recommendationFor(exerciseId, cfg, beforeSessionId);
+  const last = history(exerciseId, beforeSessionId).at(-1);
+  return rec && last ? plannedSets(rec, last.sets, Math.max(cfg.sets, last.sets.length)) : null;
 }
 
 export function sessionDuration(s: Session, now = Date.now()): number {
