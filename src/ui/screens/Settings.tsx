@@ -38,6 +38,10 @@ export function Settings() {
           <input type="checkbox" checked={p.vibration} disabled={!canVibrate()} onChange={(e) => up({ vibration: e.target.checked })} /></label>
         <label className="switch"><span>Series ascendentes<br /><span className="tiny muted">Primera de aproximación (RIR 4), segunda a RIR 1-2 y la última al fallo, subiendo peso. Las sugerencias siguen esa escalera y la progresión se mide con la serie al fallo.</span></span>
           <input type="checkbox" checked={p.setStyle === 'ascending'} onChange={(e) => up({ setStyle: e.target.checked ? 'ascending' : 'straight' })} /></label>
+        <div className="switch"><span>Entrenos por semana<br /><span className="tiny muted">Tu objetivo. Una semana floja admite uno menos.</span></span>
+          <select className="input" style={{ width: 110 }} aria-label="Entrenos por semana" value={p.weeklyGoal} onChange={(e) => up({ weeklyGoal: Number(e.target.value) })}>
+            {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select></div>
         <label className="switch"><span>Mantener la pantalla encendida durante el entreno</span><input type="checkbox" checked={p.keepAwake} onChange={(e) => up({ keepAwake: e.target.checked })} /></label>
         <div className="switch"><span>Descanso por defecto en ejercicios nuevos</span>
           <select className="input" style={{ width: 110 }} value={p.defaultRestSec} onChange={(e) => up({ defaultRestSec: Number(e.target.value) })}>

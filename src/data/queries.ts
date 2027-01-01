@@ -1,7 +1,7 @@
 // Consultas derivadas. Todo se recalcula desde los datos originales.
 import { all, get } from './store';
 import { alive, DEFAULT_PROGRESSION, type Exercise, type ExerciseTargets, type PainZone, type Profile, type RoutineExercise, type Session, type SessionExercise, type WorkSet } from '../domain/types';
-import { exerciseHistory, isValidSet, type ExerciseSessionEntry } from '../domain/validity';
+import { exerciseHistory, isValidSession, isValidSet, type ExerciseSessionEntry } from '../domain/validity';
 import { estimateByExercise, type CalorieItem, type SessionEstimate } from '../domain/exerciseCalories';
 import { FALLBACK_WEIGHT_KG, weightAt } from '../domain/calories';
 import { cardioMachine, isCardio, isDoneCardio } from '../domain/cardio';
@@ -10,13 +10,14 @@ import { plannedSets, recommend, type PlannedSet, type Recommendation } from '..
 import { nextRoutine } from '../domain/sequence';
 import { lastPain } from '../domain/pain';
 import { sinceStart } from '../domain/startDate';
+import { DEFAULT_WEEKLY_GOAL } from '../domain/adherence';
 
 export const PROFILE_ID = 'profile';
-export const DEFAULT_PROFILE: Profile = {
+export const DEFAULT_PROFILE: Profile & { weeklyGoal: number } = {
   id: PROFILE_ID, createdAt: 0, updatedAt: 0,
-  defaultRestSec: 120, autoStartRest: true, sound: true, vibration: true, keepAwake: true, weightGoalKg: null,
+  defaultRestSec: 120, autoStartRest: true, sound: true, vibration: true, keepAwake: true, weightGoalKg: null, weeklyGoal: DEFAULT_WEEKLY_GOAL,
 };
-export function profile(): Profile {
+export function profile(): Profile & { weeklyGoal: number } {
   return { ...DEFAULT_PROFILE, ...(get('profile', PROFILE_ID) ?? {}) };
 }
 
@@ -47,6 +48,11 @@ export function sessionsSorted(): Session[] {
 /** Sesiones desde la fecha de inicio (§22): las únicas que cuentan para gráficas, récords, sugerencias y secuencia. */
 export function countedSessions(): Session[] {
   return sinceStart(all('sessions'), profile().startDate, (s) => s.startedAt);
+}
+/** Sesiones que cuentan, completadas y con alguna serie válida. */
+export function validSessions(): Session[] {
+  const sets = all('sets');
+  return countedSessions().filter((s) => isValidSession(s, sets.filter((x) => x.sessionId === s.id)));
 }
 export function activeSession(): Session | undefined {
   return all('sessions').filter((s) => s.status === 'active').sort((a, b) => b.startedAt - a.startedAt)[0];

@@ -249,3 +249,19 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - Es un registro, no un consejo médico: la app no baja el peso por su cuenta.
 - Si se cambia por otro ejercicio durante el entrenamiento con molestias marcadas, el que molestó conserva sus series hechas y la marca, y el nuevo se añade detrás.
 - Campo nuevo y opcional `sessionExercises.painZones`: sin valor = sin molestias, así que no necesita migración. Lógica en `src/domain/pain.ts`. Tests: `tests/unit/pain.test.ts`.
+
+## 26. Semana contra objetivo
+
+- Inicio muestra «Esta semana: 2 de 4», los días entrenados y las últimas 8 semanas (lunes a domingo) con su número de entrenos en color: verde = objetivo cumplido, amarillo = uno menos, rojo = por debajo. Petición de Carlos, 1/1/2027 (4 por semana, 3 en una mala).
+- La semana en curso sale en gris hasta cumplir el objetivo: todavía no se juzga. No aparecen las semanas anteriores al primer entreno ni la que parte la fecha de inicio (§22).
+- El objetivo se cambia en Configuración → «Entrenos por semana». Campo nuevo y opcional `profile.weeklyGoal`; sin valor = 4, así que no necesita migración.
+- Solo cuentan sesiones válidas (§3). Lógica en `src/domain/adherence.ts`. Tests: `tests/unit/adherence.test.ts`.
+
+## 27. Revisión de 4 semanas
+
+- Pantalla `/review` (desde Inicio y Progreso): responde a si se baja de peso sin perder fuerza. Petición de Carlos, 1/1/2027. Compara las dos últimas semanas con las dos anteriores, así que sirve desde las 4 semanas de datos.
+- **Peso:** media de cada mitad y kg por semana entre ambas. Hacen falta dos pesajes por mitad y una semana de separación media.
+- **Fuerza:** mejor serie de cada mitad con `peso × (1 + reps/30)`. Al comparar un ejercicio consigo mismo no se corta en 12 repeticiones, como sí hace el 1RM estimado (§5). Sin carga cuentan las repeticiones. Hasta ±2 % se mantiene (una repetición más con la misma carga ya es más).
+- **Conclusión:** necesita el peso y 3 ejercicios comparables. «Pierdes fuerza» = bajan más de un tercio. El peso se mueve a partir de 0,1 kg por semana.
+- La fuerza es una pista sobre el músculo, no una medida, y la pantalla lo dice. Cardio excluido. Sin cambios de datos.
+- Lógica en `src/domain/review.ts`. Tests: `tests/unit/review.test.ts`.
