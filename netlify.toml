@@ -7,6 +7,9 @@
   # Supabase de GymTrack. La clave anon es pública por diseño; la protección la da la seguridad por filas (supabase/schema.sql).
   GT_SUPABASE_URL = "https://fajnyunozuvguuzdneli.supabase.co"
   GT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZham55dW5venV2Z3V1emRuZWxpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MDQxNTYsImV4cCI6MjExMTE4MDE1Nn0.uWWnSHwAB-VDHF1onVlQUilw5mH9q49Y-J1QL4K6Yqg"
+  # Supabase de Prime, solo para leer los pesajes (docs/DECISIONES.md §28). También es la clave pública; sin la clave personal no devuelve nada.
+  GT_PRIME_URL = "https://tstskuiejmgbdikqaawm.supabase.co"
+  GT_PRIME_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRzdHNrdWllam1nYmRpa3FhYXdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNDA5NzcsImV4cCI6MjExMDkxNjk3N30.T3qAKZYjnQxZdL1LgsbQZs-UKSa87q-i3zuZIqnaL1c"
 
 [[headers]]
   for = "/index.html"

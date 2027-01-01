@@ -120,6 +120,8 @@ export interface Profile extends Base {
   setStyle?: SetStyle;
   /** Primer día que cuenta, 'AAAA-MM-DD' en hora local (§22). Sin valor = cuenta todo el historial. */
   startDate?: string | null;
+  /** Entrenos por semana que se buscan (§26). Sin valor = 4. */
+  weeklyGoal?: number;
 }
 
 /** straight = misma carga en todas las series; ascending = aproximación (RIR 4) → RIR 1-2 → última al fallo, subiendo peso. */

@@ -5,9 +5,11 @@ import { deleteBodyweight, saveBodyweight, updateProfile } from '../../data/acti
 import { latestWeight, periodChange, weeklyAverages } from '../../domain/bodyweight';
 import { sinceStart } from '../../domain/startDate';
 import type { BodyWeight } from '../../domain/types';
-import { useData } from '../hooks';
+import { useData, usePrime } from '../hooks';
 import { attempt, confirm, Sheet } from '../components/Dialogs';
 import { Chart } from '../components/Charts';
+import { refreshPrime } from '../../data/prime';
+import { isPrimeWeight } from '../../domain/primeWeights';
 import { Icon } from '../components/Icon';
 import { fmt, fmtDate, fromLocalInput, parseNum, toLocalInput } from '../format';
 
@@ -23,6 +25,7 @@ export function Bodyweight() {
   const [when, setWhen] = useState(toLocalInput(Date.now()));
   const [editing, setEditing] = useState<BodyWeight | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
+  const prime = usePrime();
 
   const now = Date.now();
   const from = period ? now - period * 86_400_000 : 0;
@@ -44,7 +47,13 @@ export function Bodyweight() {
   return (
     <div>
       <div className="topbar"><h1>Peso corporal</h1></div>
-      <div className="card">
+      {prime.linked ? (
+        <div className="card">
+          <div className="row"><b className="grow">El peso se apunta en Prime</b><button className="btn sm" onClick={() => refreshPrime(true)}>Actualizar</button></div>
+          <p className="small" style={{ margin: '8px 0 0', color: prime.error ? 'var(--red)' : 'var(--muted)' }}>
+            {prime.error ?? (prime.lastOk ? `Leído ${fmtDate(prime.lastOk, true)}` : 'Leyendo…')}</p>
+        </div>
+      ) : <div className="card">
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <label className="field grow"><span>Peso (kg)</span>
             <input className="input num" style={{ fontSize: 26, fontWeight: 700, minHeight: 58 }} inputMode="decimal" placeholder={latest ? fmt(latest.weightKg, 1) : '75,0'} value={kg} onChange={(e) => setKg(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} /></label>
@@ -52,7 +61,7 @@ export function Bodyweight() {
         </div>
         <label className="field" style={{ marginTop: 10 }}><span>Fecha y hora</span>
           <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
-      </div>
+      </div>}
 
       <div className="stat-grid">
         <div className="stat"><div className="l">Actual</div><div className="v">{latest ? `${fmt(latest.weightKg, 1)} kg` : '—'}</div><div className="small muted">{latest && fmtDate(latest.measuredAt)}</div></div>
@@ -91,8 +100,8 @@ export function Bodyweight() {
       <div className="section-title">Registros</div>
       {entries.length ? (
         <div className="list">{entries.slice(0, 60).map((e) => (
-          <button key={e.id} className="list-item" onClick={() => setEditing(e)}>
-            <span className="grow num">{fmt(e.weightKg, 1)} kg</span><span className="small muted">{fmtDate(e.measuredAt, true)}</span>
+          <button key={e.id} className="list-item" disabled={prime.linked && isPrimeWeight(e)} onClick={() => setEditing(e)}>
+            <span className="grow num">{fmt(e.weightKg, 1)} kg</span><span className="small muted">{isPrimeWeight(e) ? `${fmtDate(e.measuredAt)}, Prime` : fmtDate(e.measuredAt, true)}</span>
           </button>
         ))}</div>
       ) : <div className="card empty small">Sin registros todavía.</div>}

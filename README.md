@@ -82,6 +82,9 @@ Alternativa: define las variables al compilar para no tener que pegarlas en cada
 ```
 GT_SUPABASE_URL=https://xxxx.supabase.co
 GT_SUPABASE_ANON_KEY=eyJ...
+# opcional, para leer el peso de Prime (docs/DECISIONES.md §28)
+GT_PRIME_URL=https://yyyy.supabase.co
+GT_PRIME_ANON_KEY=eyJ...
 ```
 
 La clave anon es pública por diseño; la protección de los datos la da la seguridad por filas del paso 2.

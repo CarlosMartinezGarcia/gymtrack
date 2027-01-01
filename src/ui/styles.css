@@ -336,3 +336,12 @@ h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
 
 /* Rutinas predefinidas */
 .tpl-family { display: flex; flex-direction: column; gap: 2px; margin: 0 4px 8px; }
+
+/* Semana contra objetivo (§26) */
+.week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 14px; }
+.week-days span { display: grid; place-items: center; height: 32px; border-radius: var(--radius-s); border: 1px solid var(--line); color: var(--faint); font: 700 13px/1 var(--num); }
+.week-days span.on { background: var(--green); border-color: var(--green); color: var(--iron); }
+.week-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.week-strip i { display: grid; place-items: center; height: 30px; border-radius: var(--radius-s); font-style: normal; font-weight: 700; font-size: 14px; }
+.week-strip span { display: block; text-align: center; font-size: 10.5px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }

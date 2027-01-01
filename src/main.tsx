@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import { loadAll } from './data/store';
 import { initSync } from './data/sync';
+import { initPrime } from './data/prime';
 import { loadTimer, unlockAudio } from './ui/restTimer';
 import './ui/styles.css';
 
@@ -16,6 +17,8 @@ async function boot() {
     return;
   }
   createRoot(root).render(<App />);
+  // Después de pintar y sin bloquear: si Prime falla, la app funciona igual.
+  void initPrime().catch(() => {});
 
   // Pedir almacenamiento persistente (evita que el navegador borre datos por falta de espacio).
   navigator.storage?.persist?.().catch(() => {});

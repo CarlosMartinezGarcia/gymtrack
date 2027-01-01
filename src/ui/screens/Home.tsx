@@ -1,7 +1,8 @@
 import { all } from '../../data/store';
 import { activeSession, countedSessions, history, profile, sessionDuration, routineExercises, suggestion, recommendationFor, setsOfSession } from '../../data/queries';
 import { latestWeight } from '../../domain/bodyweight';
-import { weekStart } from '../../domain/bodyweight';
+import { weeklyAdherence } from '../../domain/adherence';
+import { WeekStrip } from '../components/WeekStrip';
 import { sessionPRs, type PersonalRecord } from '../../domain/metrics';
 import { isValidSession } from '../../domain/validity';
 import { useData, useNow, useSync, go } from '../hooks';
@@ -9,6 +10,8 @@ import { Icon } from '../components/Icon';
 import { ACTION_CLASS, fmt, fmtClock, fmtDuration, relDay } from '../format';
 import { startRoutine } from '../startFlow';
 import { SyncChip } from '../components/SyncChip';
+
+const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
 export function Home() {
   useData();
@@ -21,7 +24,9 @@ export function Home() {
   const sets = all('sets');
   const valid = sessions.filter((s) => isValidSession(s, sets.filter((x) => x.sessionId === s.id))).sort((a, b) => b.startedAt - a.startedAt);
   const last = valid[0];
-  const thisWeek = valid.filter((s) => s.startedAt >= weekStart(now)).length;
+  const goalWeek = profile().weeklyGoal;
+  const weeks = weeklyAdherence(valid.map((s) => s.startedAt), now, goalWeek, profile().startDate);
+  const week = weeks[weeks.length - 1];
   const bw = latestWeight(all('bodyweights'));
   const goal = profile().weightGoalKg;
 
@@ -73,16 +78,24 @@ export function Home() {
         </div>
       )}
 
+      {valid.length > 0 && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="row spread">
+            <h3>Esta semana: {week.count} de {goalWeek}</h3>
+            <button className="btn ghost sm" onClick={() => go('/history')}>Historial</button>
+          </div>
+          <div className="week-days">
+            {week.days.map((on, i) => <span key={i} className={on ? 'on' : ''} role="img" aria-label={`${DAYS[i]}: ${on ? 'entrenado' : 'sin entreno'}`}>{DAYS[i][0].toUpperCase()}</span>)}
+          </div>
+          <WeekStrip weeks={weeks} goal={goalWeek} />
+        </div>
+      )}
+
       <div className="stat-grid">
         <button className="stat" onClick={() => last && go(`/history/${last.id}`)}>
           <div className="l">Último entreno</div>
           <div className="v">{last ? relDay(last.startedAt, now) : '—'}</div>
           <div className="small muted ellipsis">{last ? `${last.routineName}, ${fmtDuration(sessionDuration(last))}` : 'Sin sesiones'}</div>
-        </button>
-        <button className="stat" onClick={() => go('/history')}>
-          <div className="l">Esta semana</div>
-          <div className="v">{thisWeek}</div>
-          <div className="small muted">{thisWeek === 1 ? 'entrenamiento' : 'entrenamientos'}</div>
         </button>
         <button className="stat" onClick={() => go('/weight')}>
           <div className="l">Peso actual</div>
@@ -93,6 +106,11 @@ export function Home() {
           <div className="l">Récords (14 días)</div>
           <div className="v" style={{ color: prs.length ? 'var(--yellow)' : undefined }}>{prs.length}</div>
           <div className="small muted">Ver progreso</div>
+        </button>
+        <button className="stat" onClick={() => go('/review')}>
+          <div className="l">Últimas 4 semanas</div>
+          <div className="v">Revisión</div>
+          <div className="small muted">Peso y fuerza</div>
         </button>
       </div>
 

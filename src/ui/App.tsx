@@ -14,6 +14,7 @@ import { TemplateDetail } from './screens/Templates';
 import { HistoryList, SessionDetail } from './screens/History';
 import { ExerciseProgress, ProgressList } from './screens/Progress';
 import { Bodyweight } from './screens/Bodyweight';
+import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
 import { fmtClock } from './format';
 
@@ -21,7 +22,7 @@ const TABS = [
   { path: '/', label: 'Inicio', icon: 'home', match: ['', 'settings'] },
   { path: '/routines', label: 'Rutinas', icon: 'list', match: ['routines', 'exercises', 'library', 'templates'] },
   { path: '/history', label: 'Historial', icon: 'clock', match: ['history', 'summary'] },
-  { path: '/progress', label: 'Progreso', icon: 'chart', match: ['progress'] },
+  { path: '/progress', label: 'Progreso', icon: 'chart', match: ['progress', 'review'] },
   { path: '/weight', label: 'Peso', icon: 'scale', match: ['weight'] },
 ];
 
@@ -37,6 +38,7 @@ function Screen({ parts }: { parts: string[] }) {
     case 'library': return b ? <LibraryDetail id={b} key={b} /> : <LibraryList />;
     case 'history': return b ? <SessionDetail id={b} key={b} /> : <HistoryList />;
     case 'progress': return b ? <ExerciseProgress id={b} key={b} /> : <ProgressList />;
+    case 'review': return <Review />;
     case 'weight': return <Bodyweight />;
     case 'settings': return <Settings />;
     default: return <Home />;

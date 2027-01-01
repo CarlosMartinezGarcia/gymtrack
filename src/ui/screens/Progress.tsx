@@ -30,6 +30,7 @@ export function ProgressList() {
     <div>
       <div className="topbar"><h1>Progreso</h1></div>
       {!rows.length && <div className="card empty"><h3>Aún no hay datos</h3><p>Completa entrenamientos para ver la evolución de cada ejercicio.</p></div>}
+      {rows.length > 0 && <button className="btn block" onClick={() => go('/review')}>Revisión de 4 semanas: peso y fuerza</button>}
       {rows.length > 0 && <GlobalChart rows={rows.filter(({ e }) => !isCardio(e) && (libraryExercise(e.libraryId) ?? matchByName(e.name))?.equipment !== 'cardio').map(({ e, h }) => ({ id: e.id, name: e.name, unit: e.unit, history: h }))} />}
       {rows.length > 0 && <StrengthCard inputs={rows.map(({ e, h }) => ({ libraryId: e.libraryId ?? matchByName(e.name)?.id ?? null, history: h }))} />}
       {rows.length > 0 && <div className="section-title">Ejercicios</div>}
