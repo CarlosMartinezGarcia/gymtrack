@@ -5,12 +5,13 @@ import { downloadBackup, previewImport, applyImport, type ImportPreview } from '
 import * as Sync from '../../data/sync';
 import { clearAll } from '../../data/idb';
 import { dirtyCount, loadAll } from '../../data/store';
-import { useData, useSync, back } from '../hooks';
+import { linkPrime, refreshPrime, unlinkPrime } from '../../data/prime';
+import { useData, usePrime, useSync, back } from '../hooks';
 import { attempt, choose, confirm, Sheet, toast } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { syncText } from '../components/SyncChip';
 import { beep, canVibrate, unlockAudio } from '../restTimer';
-import { fmtRest, toLocalInput } from '../format';
+import { fmtDate, fmtRest, toLocalInput } from '../format';
 import { parseStartDate } from '../../domain/startDate';
 
 export function Settings() {
@@ -52,6 +53,8 @@ export function Settings() {
       </div>
 
       <StartDateSection />
+
+      <PrimeSection />
 
       <SyncSection />
 
@@ -106,6 +109,35 @@ function StartDateSection() {
             }} /></label>
         {saved && <button className="btn sm" style={{ marginTop: 10 }} onClick={() => save('')}>Quitar fecha y contar todo</button>}
         <p className="tiny muted" style={{ marginTop: 10 }}>Las gráficas, los récords, la carta de fuerza, los pesos sugeridos y la secuencia ignoran lo anterior a ese día. No se borra nada: si quitas la fecha, vuelve todo.</p>
+      </div>
+    </>
+  );
+}
+
+/** Pesajes leídos de Prime (§28). */
+function PrimeSection() {
+  const st = usePrime();
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!st.available) return null;
+  const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); const r = await attempt(fn, ok); setBusy(false); return r; };
+  return (
+    <>
+      <div className="section-title">Peso desde Prime</div>
+      <div className="card stack">
+        {st.linked ? (
+          <>
+            <div className="row"><b className="grow">Conectado</b><button className="btn sm" disabled={busy} onClick={() => run(() => refreshPrime(true))}>Actualizar</button></div>
+            <p className="small" style={{ color: st.error ? 'var(--red)' : 'var(--muted)' }}>{st.error ?? (st.lastOk ? `Leído ${fmtDate(st.lastOk, true)}` : 'Leyendo…')}</p>
+            <button className="btn block" disabled={busy} onClick={async () => { if (await confirm('Desconectar de Prime', 'Los pesajes ya leídos se quedan y vuelves a apuntar el peso aquí.', 'Desconectar', false)) await run(unlinkPrime); }}>Desconectar</button>
+          </>
+        ) : (
+          <>
+            <label className="field"><span>Clave de lectura</span><input className="input" value={key} onChange={(e) => setKey(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} /></label>
+            <button className="btn block" disabled={busy || !key.trim()} onClick={async () => { if (await run(() => linkPrime(key), 'Conectado con Prime')) setKey(''); }}>Conectar</button>
+            <p className="tiny muted">GymTrack lee solo la fecha y el peso de tus días en Prime, al abrirse y al volver a ella. No escribe nada allí.</p>
+          </>
+        )}
       </div>
     </>
   );

@@ -13,6 +13,8 @@ const version = `${pkg.version}-${new Date().toISOString().slice(0, 16).replace(
 export const define = {
   __SUPABASE_URL__: JSON.stringify(env.GT_SUPABASE_URL ?? ''),
   __SUPABASE_ANON_KEY__: JSON.stringify(env.GT_SUPABASE_ANON_KEY ?? ''),
+  __PRIME_URL__: JSON.stringify(env.GT_PRIME_URL ?? ''),
+  __PRIME_ANON_KEY__: JSON.stringify(env.GT_PRIME_ANON_KEY ?? ''),
   __APP_VERSION__: JSON.stringify(version),
   'process.env.NODE_ENV': '"production"',
 };

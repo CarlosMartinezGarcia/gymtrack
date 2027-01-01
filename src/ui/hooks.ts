@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getVersion, subscribe } from '../data/store';
+import { getPrimeState, subscribePrime } from '../data/prime';
 import { getSyncState, onSyncState } from '../data/sync';
 
 /** Re-renderiza cuando cambian los datos locales. */
@@ -9,6 +10,10 @@ export function useData(): number {
 
 export function useSync() {
   return useSyncExternalStore(onSyncState, getSyncState);
+}
+
+export function usePrime() {
+  return useSyncExternalStore(subscribePrime, getPrimeState);
 }
 
 export function useNow(intervalMs = 1000, enabled = true): number {

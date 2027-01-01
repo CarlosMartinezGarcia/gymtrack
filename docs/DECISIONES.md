@@ -265,3 +265,14 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 - **Conclusión:** necesita el peso y 3 ejercicios comparables. «Pierdes fuerza» = bajan más de un tercio. El peso se mueve a partir de 0,1 kg por semana.
 - La fuerza es una pista sobre el músculo, no una medida, y la pantalla lo dice. Cardio excluido. Sin cambios de datos.
 - Lógica en `src/domain/review.ts`. Tests: `tests/unit/review.test.ts`.
+
+## 28. Peso desde Prime
+
+- El peso se apunta en Prime y GymTrack lo lee. Decisión de Carlos, 1/1/2027: apuntarlo una sola vez, y Prime ya tiene las medias y el objetivo del arco. Por eso GymTrack no lleva la línea del plan de peso.
+- **Permiso mínimo:** `supabase/prime-pesos.sql` se ejecuta en el Supabase de Prime y crea `prime_pesos(clave)`, que devuelve solo fecha y peso de esa cuenta. No se reutiliza la clave del aviso diario (`prime_datos`) porque da acceso a todos los datos.
+- La clave se pega en Configuración → «Peso desde Prime» y se guarda solo en ese dispositivo: no va en las copias JSON ni se sincroniza. La URL y la clave pública de Prime van en `netlify.toml` (`GT_PRIME_URL`, `GT_PRIME_ANON_KEY`); sin ellas la sección no aparece.
+- Se lee al abrir la app, al volver a ella (una vez por minuto como mucho) y con «Actualizar». Si falla, la app sigue con los pesajes que ya tenía y lo dice en la pantalla Peso. Nunca escribe en Prime.
+- Cada pesaje es un registro normal de `bodyweights` con id `prime-AAAA-MM-DD` a las 8:00, así que gráfica, medias, calorías, carta de fuerza y revisión (§27) funcionan igual. Sin migración.
+- Corregir o borrar un peso en Prime lo corrige o borra aquí. Una respuesta vacía no borra nada. Los apuntados a mano en GymTrack no se tocan, y ese día no se importa el de Prime para no contarlo dos veces.
+- Conectado, la pantalla Peso no deja apuntar ni editar los de Prime. Al desconectar, los ya leídos se quedan.
+- Lógica en `src/domain/primeWeights.ts` y `src/data/prime.ts`. Tests: `tests/unit/primeWeights.test.ts`.
