@@ -1,6 +1,6 @@
 -- Deja que GymTrack lea SOLO la fecha y el peso de los días de Prime, con una clave propia.
 -- Se ejecuta en el proyecto de Supabase de PRIME (no en el de GymTrack): SQL Editor > New query > pegar entero > Run.
--- Al final muestra la clave: cópiala en GymTrack > Configuración > Peso desde Prime.
+-- Al final muestra la clave: cópiala en GymTrack > Configuración > Conexión con Prime.
 -- Se puede ejecutar otra vez sin problema: la clave no cambia.
 create table if not exists public.prime_lectura_peso (token text primary key, user_id uuid not null unique references auth.users(id) on delete cascade);
 alter table public.prime_lectura_peso enable row level security; -- sin políticas: nadie la lee desde fuera

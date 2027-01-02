@@ -123,19 +123,20 @@ function PrimeSection() {
   const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); const r = await attempt(fn, ok); setBusy(false); return r; };
   return (
     <>
-      <div className="section-title">Peso desde Prime</div>
+      <div className="section-title">Conexión con Prime</div>
       <div className="card stack">
         {st.linked ? (
           <>
             <div className="row"><b className="grow">Conectado</b><button className="btn sm" disabled={busy} onClick={() => run(() => refreshPrime(true))}>Actualizar</button></div>
             <p className="small" style={{ color: st.error ? 'var(--red)' : 'var(--muted)' }}>{st.error ?? (st.lastOk ? `Leído ${fmtDate(st.lastOk, true)}` : 'Leyendo…')}</p>
+            {st.gymError && <p className="small" style={{ color: 'var(--red)' }}>Calorías de los entrenos sin enviar: {st.gymError}</p>}
             <button className="btn block" disabled={busy} onClick={async () => { if (await confirm('Desconectar de Prime', 'Los pesajes ya leídos se quedan y vuelves a apuntar el peso aquí.', 'Desconectar', false)) await run(unlinkPrime); }}>Desconectar</button>
           </>
         ) : (
           <>
             <label className="field"><span>Clave de lectura</span><input className="input" value={key} onChange={(e) => setKey(e.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} /></label>
             <button className="btn block" disabled={busy || !key.trim()} onClick={async () => { if (await run(() => linkPrime(key), 'Conectado con Prime')) setKey(''); }}>Conectar</button>
-            <p className="tiny muted">GymTrack lee solo la fecha y el peso de tus días en Prime, al abrirse y al volver a ella. No escribe nada allí.</p>
+            <p className="tiny muted">GymTrack lee la fecha y el peso de tus días en Prime y le envía la hora, la duración y las calorías de cada entreno. Nada más.</p>
           </>
         )}
       </div>
