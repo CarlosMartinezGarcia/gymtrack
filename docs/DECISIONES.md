@@ -270,9 +270,18 @@ Sustituye a la estimación global de §7 cuando la sesión tiene series o tramos
 
 - El peso se apunta en Prime y GymTrack lo lee. Decisión de Carlos, 1/1/2027: apuntarlo una sola vez, y Prime ya tiene las medias y el objetivo del arco. Por eso GymTrack no lleva la línea del plan de peso.
 - **Permiso mínimo:** `supabase/prime-pesos.sql` se ejecuta en el Supabase de Prime y crea `prime_pesos(clave)`, que devuelve solo fecha y peso de esa cuenta. No se reutiliza la clave del aviso diario (`prime_datos`) porque da acceso a todos los datos.
-- La clave se pega en Configuración → «Peso desde Prime» y se guarda solo en ese dispositivo: no va en las copias JSON ni se sincroniza. La URL y la clave pública de Prime van en `netlify.toml` (`GT_PRIME_URL`, `GT_PRIME_ANON_KEY`); sin ellas la sección no aparece.
-- Se lee al abrir la app, al volver a ella (una vez por minuto como mucho) y con «Actualizar». Si falla, la app sigue con los pesajes que ya tenía y lo dice en la pantalla Peso. Nunca escribe en Prime.
+- La clave se pega en Configuración → «Conexión con Prime» y se guarda solo en ese dispositivo: no va en las copias JSON ni se sincroniza. La URL y la clave pública de Prime van en `netlify.toml` (`GT_PRIME_URL`, `GT_PRIME_ANON_KEY`); sin ellas la sección no aparece.
+- Se lee al abrir la app, al volver a ella (una vez por minuto como mucho) y con «Actualizar». Si falla, la app sigue con los pesajes que ya tenía y lo dice en la pantalla Peso. En Prime solo escribe las calorías de los entrenos (§29).
 - Cada pesaje es un registro normal de `bodyweights` con id `prime-AAAA-MM-DD` a las 8:00, así que gráfica, medias, calorías, carta de fuerza y revisión (§27) funcionan igual. Sin migración.
 - Corregir o borrar un peso en Prime lo corrige o borra aquí. Una respuesta vacía no borra nada. Los apuntados a mano en GymTrack no se tocan, y ese día no se importa el de Prime para no contarlo dos veces.
 - Conectado, la pantalla Peso no deja apuntar ni editar los de Prime. Al desconectar, los ya leídos se quedan.
 - Lógica en `src/domain/primeWeights.ts` y `src/data/prime.ts`. Tests: `tests/unit/primeWeights.test.ts`.
+
+## 29. Calorías de los entrenos hacia Prime
+
+- Decisión de Carlos, 2/1/2027: en el gym cuentan las calorías de GymTrack y el resto del día, las del reloj (Garmin). La mezcla la hace Prime; GymTrack solo envía lo suyo.
+- Se envía cada sesión completada con alguna serie válida, desde la fecha de inicio (§22): inicio, fin, centro del intervalo de §15 y los minutos a los que corresponde. Con esos minutos Prime quita el reposo, que el MET incluye y el reloj ya cuenta aparte.
+- **Permiso:** `supabase/prime-gym.sql` crea `prime_gym(clave, datos)` en el Supabase de Prime. Usa la clave de §28, para no pegar otra, y solo puede escribir ese registro.
+- Se envía a los 3 segundos de un cambio y al abrir la app, solo si algo ha cambiado. Sin conexión se reintenta al volver a ella. Un entreno corregido se corrige en Prime; uno borrado se borra.
+- El último envío se guarda junto a la clave, solo en ese dispositivo. Sin migración.
+- Lógica en `src/domain/primeGym.ts` y `src/data/prime.ts`. Tests: `tests/unit/primeGym.test.ts`.
