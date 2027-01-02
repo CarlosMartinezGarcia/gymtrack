@@ -16,6 +16,8 @@ begin
 end;
 $$;
 
+grant usage on schema public to authenticated;
+
 do $$
 declare
   t text;
@@ -37,6 +39,8 @@ begin
       );
       create index if not exists %1$s_sync_idx on public.%1$I (user_id, server_updated_at, id);
       alter table public.%1$I enable row level security;
+      -- Los proyectos nuevos de Supabase no dan estos permisos solos; sin ellos sale «permission denied for table».
+      grant select, insert, update on public.%1$I to authenticated;
 
       drop policy if exists "own rows select" on public.%1$I;
       drop policy if exists "own rows insert" on public.%1$I;
